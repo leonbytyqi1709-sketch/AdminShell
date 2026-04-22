@@ -1,0 +1,70 @@
+🛠️ ADMINSHELL – DAS KOMPLETT-MANIFEST
+1. Die Ordnerstruktur (Setup)
+Lass Claude Code am Anfang dieser Struktur anlegen:
+
+Klartext
+/admin-shell
+├── index.html          <-- Das einzige HTML-Gerüst (SPA)
+├── style.css           <-- Das Design (Minimalist UI)
+├── app.js              <-- Die Navigations-Logik (Router)
+├── supabase.js         <-- Die Datenbank-Anbindung
+├── /modules            <-- Hier liegen die JS-Files für jedes Modul
+│   ├── monitor.js
+│   ├── inventory.js
+│   └── logs.js
+└── /python             <-- Lokale Scripte für dein HomeLab
+    ├── scanner.py      (nmap Logik)
+    └── monitor.py      (Ping Logik)
+2. Der „Magic Prompt“ (Der Startbefehl)
+Diesen Text am Donnerstag als Erstes an Claude senden:
+
+„Ich entwickle ‚AdminShell‘, ein minimalistisches IT-Dashboard für mein HomeLab.
+
+Design-Vorgabe: Apple-Style Minimalismus. Hintergrund #F8FAFC, Seitenleiste #0F172A. Karten mit 12pxRadius und sehr dezentem Schatten. Keine unnötigen Linien oder Texte.
+ Technik: Vanilla JS (SPA-Ansatz). Die index.htmlbleibt immer gleich, JavaScript tauscht den Content im <main>-Tag aus.
+ Aufgabe: Erstelle zunächst das Grundgerüst ( index.html, style.cssund app.js) mit einer funktionsfähigen Sidebar-Navigation für die Module: Dashboard, Netzwerk-Monitor, IT-Inventar, Log-Analyse und Backups.“
+
+3. Datenbank-Schema (SQL für Supabase)
+Führe diesen Code am Donnerstag im SQL-Editor von Supabase aus:
+
+SQL
+-- Geräte-Tabelle (Inventar & Monitor)
+CREATE TABLE devices (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  hostname TEXT NOT NULL,
+  ip_address TEXT UNIQUE NOT NULL,
+  mac_address TEXT,
+  device_type TEXT, -- Server, PC, IoT
+  status TEXT DEFAULT 'offline', -- online/offline
+  vlan_id INTEGER,
+  last_online TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Backup-Status
+CREATE TABLE backups (
+  id SERIAL PRIMARY KEY,
+  task_name TEXT,
+  status TEXT, -- Success / Failed
+  size_gb FLOAT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Event Logs (Windows)
+CREATE TABLE event_logs (
+  id SERIAL PRIMARY KEY,
+  source_device TEXT,
+  severity TEXT, -- Critical, Warning, Info
+  message TEXT,
+  event_time TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+4. UI-Komponenten (Design-Details)
+Damit es „sauber“ bleibt, sagt Claude folgende Regeln für die Module:
+
+Netzwerk-Monitor: Jedes Gerät ist eine kleine Karte. Ein kleiner pulsierender Punkt zeigt den Status (Grün = Online, Rot = Offline).
+
+Inventar: Eine extrem saubere Tabelle ohne Gitterlinien. Nur Zeilen mit viel Platz dazwischen.
+
+VLAN-Tool: Eine visuelle Übersicht mit farbigen Badges für die verschiedenen Netz-IDs (zB VLAN 10 = Blau, VLAN 20 = Orange).
+
+5. Profi-Tipp für Donnerstag
+Wenn du mit Claude Code arbeitest: Baue erst das Design fertig , bevor du die Python-Scripte schreibst. Es motiviert viel mehr, wenn man sieht, wie schön die Oberfläche ist, bevor man sich mit dem „dreckigen“ Netzwerk-Scans beschäftigt.
