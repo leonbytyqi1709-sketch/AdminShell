@@ -54,21 +54,25 @@ def ping(host: str, timeout_sec: int = 2) -> PingResult:
             stderr=subprocess.PIPE,
             timeout=timeout_sec + 2,
             text=True,
+            errors='replace',  # robust gegen cp1252/cp850-Konflikte (deutsches Windows)
         )
     except subprocess.TimeoutExpired:
         return PingResult(is_up=False, latency_ms=None, error='timeout')
     except FileNotFoundError:
         return PingResult(is_up=False, latency_ms=None, error='ping-Binary nicht gefunden')
 
+    stdout_text = proc.stdout or ''
+    stderr_text = proc.stderr or ''
+
     if proc.returncode != 0:
-        err = (proc.stderr or proc.stdout or '').strip().splitlines()
+        err = (stderr_text or stdout_text).strip().splitlines()
         return PingResult(
             is_up=False,
             latency_ms=None,
             error=err[-1] if err else f'returncode={proc.returncode}',
         )
 
-    match = re.search(r'(?:time|Zeit)[=<]\s*([\d.,]+)\s*ms', proc.stdout, re.IGNORECASE)
+    match = re.search(r'(?:time|Zeit)[=<]\s*([\d.,]+)\s*ms', stdout_text, re.IGNORECASE)
     latency: Optional[float] = None
     if match:
         try:

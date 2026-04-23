@@ -57,9 +57,9 @@ def resolve_job_id(supa: Supa, job_id: Optional[str], job_name: Optional[str]) -
 def run_command(cmd: str, shell: bool) -> tuple[int, str, str]:
     try:
         if shell:
-            proc = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+            proc = subprocess.run(cmd, shell=True, capture_output=True, text=True, errors='replace')
         else:
-            proc = subprocess.run(cmd.split(), capture_output=True, text=True)
+            proc = subprocess.run(cmd.split(), capture_output=True, text=True, errors='replace')
         return proc.returncode, proc.stdout or '', proc.stderr or ''
     except FileNotFoundError as exc:
         return -1, '', f'command not found: {exc}'
