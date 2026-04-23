@@ -1,0 +1,255 @@
+================================================================
+AdminShell · Anleitung: Gerät hinzufügen
+================================================================
+
+Schritt-für-Schritt-Anleitung, um ein Gerät in dein IT-Inventar
+aufzunehmen. Lesezeit ca. 3 Minuten, Durchführung ca. 1 Minute
+pro Gerät.
+
+----------------------------------------------------------------
+VORBEREITUNG · DATEN SAMMELN
+----------------------------------------------------------------
+
+Für jedes Gerät solltest du wissen (so viel wie möglich —
+"Name" ist das Einzige was Pflicht ist, alles andere kannst
+du später ergänzen).
+
+  Name         Wie du das Gerät nennst.
+               Beispiel: "Büro-PC Leon", "FritzBox Wohnzimmer"
+
+  Typ          Kategorie — wählst du im Dropdown:
+               Firewall · Switch · Router · Access Point ·
+               Host · Storage · Drucker · Sonstiges
+
+  Hostname     Technischer Netzwerk-Name.
+               Windows: "hostname" in PowerShell eingeben
+               Linux:   "hostname" im Terminal eingeben
+
+  IP-Adresse   Netzwerkadresse des Geräts.
+               Windows: "ipconfig" → IPv4-Adresse
+               Linux:   "ip addr" oder "hostname -I"
+               Router:  steht meist im Admin-Interface
+               Beispiel: 192.168.1.42
+
+  MAC-Adresse  Hardware-Kennung (optional, für Dokumentation).
+               Windows: "getmac" in PowerShell
+               Linux:   "ip link"
+               Beispiel: 3C:A8:2A:12:34:56
+
+  Standort     Wo das Gerät physisch steht.
+               Beispiel: "Büro · Regal links", "Keller",
+                         "Rack 1 U5", "Wohnzimmer"
+
+  Status       Aktueller Zustand — wählst du im Dropdown:
+               online · offline · warning
+               Default: online
+
+  Notizen      Freitext für alles weitere.
+               Beispiel: "Garantie bis 03.2028",
+                         "Admin-PW im Passwort-Manager",
+                         "Gebraucht gekauft von Kollege X"
+
+----------------------------------------------------------------
+SCHRITT 1 · ADMINSHELL ÖFFNEN
+----------------------------------------------------------------
+
+Doppelklick auf:
+  C:\Users\praktikant\AdminShell\admin-shell\index.html
+
+Alternativ: Deinen Browser öffnen, die Datei per Drag-and-Drop
+ins Fenster ziehen.
+
+Die Oberfläche zeigt links die Sidebar, rechts den Hauptbereich
+mit dem aktuellen Modul.
+
+----------------------------------------------------------------
+SCHRITT 2 · ZUM IT-INVENTAR
+----------------------------------------------------------------
+
+Drei Wege führen zum Ziel — nimm den der dir am schnellsten
+liegt:
+
+  a) Klick auf "IT-Inventar" in der linken Sidebar
+  b) Tastatur: Taste "3" drücken
+     (funktioniert außerhalb von Eingabefeldern)
+  c) Strg+K → "inv" tippen → Enter
+     (Command-Palette)
+
+Du siehst jetzt die Inventar-Tabelle — anfangs leer bzw. mit
+deinen bisher angelegten Geräten.
+
+----------------------------------------------------------------
+SCHRITT 3 · NEUES GERÄT ANLEGEN
+----------------------------------------------------------------
+
+Oben rechts siehst du zwei Buttons:
+
+  [ ⬇  CSV ]   [ +  Neues Gerät ]
+
+Klick auf den teal-farbenen Button "+ Neues Gerät".
+
+Ein Dialog-Fenster öffnet sich über dem Hintergrund. Der
+Cursor steht automatisch im ersten Feld.
+
+----------------------------------------------------------------
+SCHRITT 4 · FORMULAR AUSFÜLLEN
+----------------------------------------------------------------
+
+Felder der Reihe nach — alles außer "Name" ist optional:
+
+  Name            ← PFLICHTFELD, hier beginnst du
+  Typ             ← Dropdown, z.B. "Host"
+  Status          ← Dropdown, Default "online"
+  Hostname        ← Monospace-Schrift (technischer Wert)
+  IP-Adresse      ← Monospace-Schrift
+  MAC-Adresse     ← Monospace-Schrift
+  Standort
+  Notizen         ← großes Textfeld, mehrzeilig erlaubt
+
+Navigation im Formular:
+  - Tab-Taste springt zum nächsten Feld
+  - Shift+Tab springt zurück
+  - Bei Dropdowns: Leertaste oder Pfeiltasten zum Wählen
+
+Wenn du "Name" leer lässt, erscheint beim Speichern der
+Hinweis "Name ist Pflicht" — einfach Name eintragen und
+nochmal versuchen.
+
+----------------------------------------------------------------
+SCHRITT 5 · SPEICHERN
+----------------------------------------------------------------
+
+Unten rechts im Dialog:
+
+  [ Abbrechen ]   [ Anlegen ]
+
+Klick auf "Anlegen" (oder einfach Enter drücken).
+
+Bei Erfolg:
+  - Der Dialog schließt sich
+  - Rechts unten poppt ein Toast hoch:
+    "Büro-PC Leon angelegt" (grüner Streifen links)
+  - Die Tabelle aktualisiert sich
+  - Dein neues Gerät steht sortiert in der Liste
+
+Bei Fehler:
+  - Die Fehlermeldung erscheint im Dialog in rot
+  - Häufigste Ursache: "Name ist Pflicht"
+  - Seltener: Netzwerkfehler zu Supabase
+
+----------------------------------------------------------------
+WAS AUTOMATISCH PASSIERT
+----------------------------------------------------------------
+
+Sobald das Gerät angelegt ist, ohne dass du was tun musst:
+
+  Dashboard
+    - Die Kachel "Geräte gesamt" zählt +1
+    - Die Status-Kachel (Online / Warnung / Offline) +1
+    - Bei nächster Dashboard-Öffnung steht das Gerät evtl.
+      unter "Zuletzt hinzugefügt"
+
+  Netzwerk-Monitor
+    - Wenn das Gerät eine IP hat, erscheint es in der Liste
+    - Status zunächst "unbekannt" (noch kein Ping gemacht)
+    - Beim nächsten Lauf von "python monitor.py" wird es
+      automatisch mit gepingt
+    - Nach dem ersten Ping: echter Status + Latenz
+
+----------------------------------------------------------------
+BEARBEITEN ODER LÖSCHEN
+----------------------------------------------------------------
+
+In der Inventar-Tabelle erscheinen rechts in jeder Zeile
+zwei Icons:
+
+  ✏️  Stift      Öffnet den Gerät-Dialog mit den aktuellen
+                Werten. Änderungen speichern mit "Speichern".
+                Toast: "Gerät XY aktualisiert"
+
+  🗑️  Papierkorb  Zeigt einen Bestätigen-Dialog.
+                "Gerät XY wirklich löschen?"
+                Klick auf "Löschen" entfernt es endgültig.
+                Toast: "Gerät XY gelöscht"
+
+Wichtig: Beim Löschen eines Geräts wird automatisch auch
+die Ping-History dieses Geräts im Monitor mit gelöscht
+(Datenbank-Cascade). Backup-Jobs bleiben davon unberührt.
+
+----------------------------------------------------------------
+BEISPIEL-GERÄTE FÜR DEN EINSTIEG
+----------------------------------------------------------------
+
+Zum schnellen Füllen typische HomeLab-Einträge:
+
+  Loopback (immer erreichbar, gut zum Testen)
+    Name:       Loopback
+    Typ:        Sonstiges
+    IP:         127.0.0.1
+    Standort:   Diese Maschine
+    Notizen:    Nur zum Verifizieren dass Monitor läuft
+
+  Dein Router
+    Name:       FritzBox            (oder: Router, OPNsense)
+    Typ:        Router
+    Hostname:   fritz.box
+    IP:         192.168.178.1       (FritzBox-Default)
+                oder 192.168.1.1    (die meisten anderen)
+    Standort:   Wohnzimmer · Sideboard
+
+  Dein PC
+    Name:       Arbeitsplatz Leon
+    Typ:        Host
+    Hostname:   "hostname" in PowerShell eingeben
+    IP:         "ipconfig" in PowerShell, IPv4 übernehmen
+    Standort:   Büro
+
+  Smartphone (wenn im WLAN)
+    Name:       iPhone Leon
+    Typ:        Sonstiges
+    IP:         im Router-Admin nachschauen
+    Standort:   Mobil
+
+----------------------------------------------------------------
+HÄUFIGE FRAGEN
+----------------------------------------------------------------
+
+F: Muss ich immer die IP eintragen?
+A: Nein. Ohne IP taucht das Gerät aber nicht im
+   Netzwerk-Monitor auf — nur im Inventar.
+
+F: Wie finde ich die IP meines Geräts heraus?
+A: Auf dem Gerät selbst: Windows "ipconfig", Linux
+   "ip addr". Von außen: im Router-Admin nachschauen,
+   dort stehen meist alle verbundenen Geräte.
+
+F: Was passiert wenn ich ein Gerät lösche?
+A: Es verschwindet aus Inventar, Dashboard und Monitor.
+   Die Ping-History dieses Geräts wird ebenfalls gelöscht.
+   Backup-Jobs und Logs sind davon nicht betroffen.
+
+F: Kann ich mehrere Geräte gleichzeitig anlegen?
+A: Aktuell nicht über die Oberfläche — nur einzeln.
+   Bei einer großen Liste: direkt in Supabase per
+   SQL-INSERT importieren (siehe Zusammenfassung-TXT).
+
+F: Kann ich dieselbe IP zweimal vergeben?
+A: Ja — die Datenbank erlaubt das. Ob sinnvoll ist eine
+   andere Frage. Beim Monitor werden sie beide mit
+   derselben IP gepingt.
+
+F: Wer sieht meine Daten?
+A: Niemand außer dir. AdminShell läuft lokal, deine
+   Daten liegen in deinem privaten Supabase-Projekt.
+
+----------------------------------------------------------------
+KURZFORM FÜR SPÄTER
+----------------------------------------------------------------
+
+  1. Taste "3" → IT-Inventar
+  2. "+ Neues Gerät"
+  3. Mindestens Name eintragen
+  4. "Anlegen"
+  5. Fertig
+
+================================================================
