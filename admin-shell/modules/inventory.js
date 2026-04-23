@@ -204,9 +204,11 @@
           payload.updated_at = new Date().toISOString();
           const { error } = await db.from('inventory').update(payload).eq('id', device.id);
           if (error) throw error;
+          window.AdminShell.toast(`"${payload.name}" aktualisiert`, 'success');
         } else {
           const { error } = await db.from('inventory').insert(payload);
           if (error) throw error;
+          window.AdminShell.toast(`"${payload.name}" angelegt`, 'success');
         }
         dialog.close();
         onDone();
@@ -219,20 +221,29 @@
     dialog.showModal();
   }
 
+  const state = {
+    search: '',
+  };
+
   async function deleteDevice(id, name) {
-    if (!window.confirm(`"${name}" wirklich löschen?`)) return false;
+    const ok = await window.AdminShell.confirm(
+      `"${name}" wirklich löschen?`,
+      { title: 'Gerät löschen', confirmLabel: 'Löschen', danger: true }
+    );
+    if (!ok) return false;
     const db = window.AdminShell.db;
     const { error } = await db.from('inventory').delete().eq('id', id);
     if (error) {
-      window.alert('Löschen fehlgeschlagen: ' + error.message);
+      window.AdminShell.toast('Löschen fehlgeschlagen: ' + error.message, 'error');
       return false;
     }
+    window.AdminShell.toast(`"${name}" gelöscht`, 'success');
     return true;
   }
 
   async function loadAndRender(container) {
     const body = container.querySelector('#inv-body');
-    body.innerHTML = '<p class="muted">Lade Inventar…</p>';
+    body.innerHTML = window.AdminShell.skeletonTable(5, 7);
 
     const db = window.AdminShell && window.AdminShell.db;
     if (!db) {
@@ -240,10 +251,19 @@
       return;
     }
 
-    const { data, error } = await db
+    let query = db
       .from('inventory')
       .select('id, name, type, hostname, ip_address, mac_address, location, status, notes')
       .order('name', { ascending: true });
+
+    if (state.search) {
+      const q = state.search.replace(/[%,]/g, '');
+      query = query.or(
+        `name.ilike.%${q}%,hostname.ilike.%${q}%,ip_address.ilike.%${q}%,location.ilike.%${q}%,type.ilike.%${q}%`
+      );
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       body.innerHTML = `<p class="error">Fehler beim Laden: ${escapeHtml(error.message)}</p>`;
@@ -251,12 +271,16 @@
     }
 
     if (!data || data.length === 0) {
-      body.innerHTML = `
-        <div class="empty-state">
-          <p>Noch keine Geräte erfasst.</p>
-          <p class="meta">Leg oben rechts dein erstes Gerät an. Sobald Geräte eine IP-Adresse haben, tauchen sie im <a href="#/monitor">Netzwerk-Monitor</a> auf.</p>
-        </div>
-      `;
+      if (state.search) {
+        body.innerHTML = `<div class="empty-state"><p>Keine Treffer für "<strong>${escapeHtml(state.search)}</strong>".</p></div>`;
+      } else {
+        body.innerHTML = `
+          <div class="empty-state">
+            <p>Noch keine Geräte erfasst.</p>
+            <p class="meta">Leg oben rechts dein erstes Gerät an. Sobald Geräte eine IP-Adresse haben, tauchen sie im <a href="#/monitor">Netzwerk-Monitor</a> auf.</p>
+          </div>
+        `;
+      }
       return;
     }
 
@@ -326,13 +350,28 @@
           <button class="btn btn-primary" id="inv-add">${iconPlus()} Neues Gerät</button>
         </div>
       </div>
-      <section class="card" id="inv-body"></section>
+      <section class="card">
+        <div class="filters">
+          <input class="form-input" id="inv-search" type="text" placeholder="Suche in Name, Hostname, IP, Standort, Typ…" value="${escapeHtml(state.search)}" />
+        </div>
+        <div id="inv-body"></div>
+      </section>
     `;
 
     container.querySelector('#inv-add').addEventListener('click', () => {
       openDialog(container, null, () => loadAndRender(container));
     });
     container.querySelector('#inv-export').addEventListener('click', exportCsv);
+
+    const searchInp = container.querySelector('#inv-search');
+    let searchTimer = null;
+    searchInp.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.search = searchInp.value.trim();
+        loadAndRender(container);
+      }, 250);
+    });
 
     await loadAndRender(container);
   };

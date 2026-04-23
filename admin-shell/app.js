@@ -11,10 +11,22 @@
 
   const DEFAULT_ROUTE = 'dashboard';
 
+  const TITLES = {
+    dashboard: 'Dashboard',
+    monitor: 'Netzwerk-Monitor',
+    inventory: 'IT-Inventar',
+    logs: 'Log-Analyse',
+    backups: 'Backups',
+  };
+
   function parseRoute() {
     const hash = window.location.hash.replace(/^#\/?/, '').trim();
     const name = hash.split('/')[0];
     return routes[name] ? name : DEFAULT_ROUTE;
+  }
+
+  function setPageTitle(route) {
+    document.title = (TITLES[route] || 'AdminShell') + ' · AdminShell';
   }
 
   function setActiveNav(route) {
@@ -50,6 +62,7 @@
     const main = document.getElementById('main');
     main.innerHTML = '';
     setActiveNav(route);
+    setPageTitle(route);
 
     const db = window.AdminShell && window.AdminShell.db;
     if (!db) {

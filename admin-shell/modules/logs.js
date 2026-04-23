@@ -100,10 +100,18 @@
     return `<span class="level-pill ${cls}">${escapeHtml(level || 'debug')}</span>`;
   }
 
+  const RANGES = {
+    '1h':  60 * 60 * 1000,
+    '24h': 24 * 60 * 60 * 1000,
+    '7d':  7 * 24 * 60 * 60 * 1000,
+    'all': null,
+  };
+
   const state = {
     level: '',
     source: '',
     search: '',
+    range: '24h',
   };
 
   function buildEntryDialog() {
@@ -178,6 +186,7 @@
       try {
         const { error } = await db.from('logs').insert(payload);
         if (error) throw error;
+        window.AdminShell.toast('Log-Eintrag angelegt', 'success');
         dialog.close();
         onDone();
       } catch (err) {
@@ -191,7 +200,7 @@
 
   async function loadAndRender(container) {
     const body = container.querySelector('#log-body');
-    body.innerHTML = '<p class="muted">Lade Logs…</p>';
+    body.innerHTML = window.AdminShell.skeletonTable(6, 5);
 
     const db = window.AdminShell && window.AdminShell.db;
     if (!db) {
@@ -208,6 +217,10 @@
     if (state.level) query = query.eq('level', state.level);
     if (state.source) query = query.eq('source', state.source);
     if (state.search) query = query.ilike('message', `%${state.search}%`);
+    if (state.range && state.range !== 'all' && RANGES[state.range]) {
+      const since = new Date(Date.now() - RANGES[state.range]).toISOString();
+      query = query.gte('timestamp', since);
+    }
 
     const { data, error } = await query;
 
@@ -280,6 +293,10 @@
 
       <section class="card">
         <div class="filters">
+          <span class="filters-label">Zeitraum</span>
+          <div class="range-selector" id="f-range">
+            ${Object.keys(RANGES).map((k) => `<button data-range="${k}" class="${state.range === k ? 'active' : ''}">${k === 'all' ? 'Alle' : k}</button>`).join('')}
+          </div>
           <span class="filters-label">Level</span>
           <select class="form-select" id="f-level">
             <option value="">Alle</option>
@@ -298,8 +315,17 @@
     const levelSel = container.querySelector('#f-level');
     const sourceSel = container.querySelector('#f-source');
     const searchInp = container.querySelector('#f-search');
+    const rangeDiv = container.querySelector('#f-range');
 
     await populateSourceFilter(sourceSel);
+
+    rangeDiv.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.range = btn.getAttribute('data-range');
+        rangeDiv.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+        loadAndRender(container);
+      });
+    });
 
     levelSel.addEventListener('change', () => {
       state.level = levelSel.value;

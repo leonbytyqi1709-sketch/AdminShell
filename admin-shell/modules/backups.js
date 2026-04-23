@@ -237,9 +237,11 @@
           payload.updated_at = new Date().toISOString();
           const { error } = await db.from('backup_jobs').update(payload).eq('id', job.id);
           if (error) throw error;
+          window.AdminShell.toast(`Job "${payload.name}" aktualisiert`, 'success');
         } else {
           const { error } = await db.from('backup_jobs').insert(payload);
           if (error) throw error;
+          window.AdminShell.toast(`Job "${payload.name}" angelegt`, 'success');
         }
         dialog.close();
         onDone();
@@ -349,6 +351,7 @@
         }).eq('id', jobId);
         if (jobErr) throw jobErr;
 
+        window.AdminShell.toast(`Lauf eingetragen · ${runPayload.status}`, runPayload.status === 'success' ? 'success' : 'info');
         dialog.close();
         onDone();
       } catch (err) {
@@ -361,13 +364,18 @@
   }
 
   async function deleteJob(id, name) {
-    if (!window.confirm(`Job "${name}" und alle zugehörigen Läufe löschen?`)) return false;
+    const ok = await window.AdminShell.confirm(
+      `Job "${name}" und alle zugehörigen Läufe werden gelöscht. Das kann nicht rückgängig gemacht werden.`,
+      { title: 'Backup-Job löschen', confirmLabel: 'Löschen', danger: true }
+    );
+    if (!ok) return false;
     const db = window.AdminShell.db;
     const { error } = await db.from('backup_jobs').delete().eq('id', id);
     if (error) {
-      window.alert('Löschen fehlgeschlagen: ' + error.message);
+      window.AdminShell.toast('Löschen fehlgeschlagen: ' + error.message, 'error');
       return false;
     }
+    window.AdminShell.toast(`Job "${name}" gelöscht`, 'success');
     return true;
   }
 
@@ -399,7 +407,7 @@
       return;
     }
 
-    body.innerHTML = '<p class="muted">Lade Jobs…</p>';
+    body.innerHTML = window.AdminShell.skeletonTable(4, 7);
 
     const { data, error } = await db
       .from('backup_jobs')

@@ -236,7 +236,7 @@
         <p>Live-Status aller Hosts. Klick auf eine Zeile für Verlauf.</p>
       </header>
       <div class="stat-grid" id="mon-stats"></div>
-      <section class="card" id="mon-body"><p class="muted">Lade…</p></section>
+      <section class="card" id="mon-body">${window.AdminShell.skeletonTable(4, 7)}</section>
     `;
 
     await loadList(container);

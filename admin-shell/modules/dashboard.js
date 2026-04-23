@@ -67,7 +67,10 @@
 
       <div class="section-heading"><h2>Geräte</h2></div>
       <div class="stat-grid" id="dev-stats">
-        <div class="stat-card"><span class="stat-label">Lädt</span><span class="stat-value">—</span></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
       </div>
       <section class="card">
         <h2 style="margin-bottom: var(--sp-3); font-size: 13px; color: var(--text-tertiary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;">Zuletzt hinzugefügt</h2>
@@ -76,7 +79,10 @@
 
       <div class="section-heading" style="margin-top: var(--sp-8);"><h2>Netzwerk-Monitor</h2></div>
       <div class="stat-grid" id="mon-stats">
-        <div class="stat-card"><span class="stat-label">Lädt</span><span class="stat-value">—</span></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
       </div>
       <section class="card">
         <h2 style="margin-bottom: var(--sp-3); font-size: 13px; color: var(--text-tertiary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;">Aktuelle Ausfälle</h2>
@@ -85,7 +91,10 @@
 
       <div class="section-heading" style="margin-top: var(--sp-8);"><h2>Backups</h2></div>
       <div class="stat-grid" id="bk-stats">
-        <div class="stat-card"><span class="stat-label">Lädt</span><span class="stat-value">—</span></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
+        <div class="stat-card"><div class="skeleton skeleton-line" style="width: 60%; height: 10px;"></div><div class="skeleton skeleton-line" style="width: 40%; height: 28px;"></div></div>
       </div>
       <section class="card">
         <h2 style="margin-bottom: var(--sp-3); font-size: 13px; color: var(--text-tertiary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;">Letzte Läufe</h2>
