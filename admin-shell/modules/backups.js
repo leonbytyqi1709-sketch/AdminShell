@@ -411,7 +411,12 @@
       return;
     }
     if (!data || data.length === 0) {
-      body.innerHTML = '<p class="muted">Noch keine Backup-Jobs angelegt.</p>';
+      body.innerHTML = `
+        <div class="empty-state">
+          <p>Noch keine Backup-Jobs angelegt.</p>
+          <p class="meta">Leg oben rechts einen Job an, dann läuft er entweder manuell per <strong>+ Lauf eintragen</strong> oder automatisch über <code>python backup_wrapper.py</code> in einer Cron-Zeile.</p>
+        </div>
+      `;
       return;
     }
 

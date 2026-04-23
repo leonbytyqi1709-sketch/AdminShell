@@ -251,7 +251,12 @@
     }
 
     if (!data || data.length === 0) {
-      body.innerHTML = '<p class="muted">Noch keine Geräte erfasst. Leg oben rechts das erste an.</p>';
+      body.innerHTML = `
+        <div class="empty-state">
+          <p>Noch keine Geräte erfasst.</p>
+          <p class="meta">Leg oben rechts dein erstes Gerät an. Sobald Geräte eine IP-Adresse haben, tauchen sie im <a href="#/monitor">Netzwerk-Monitor</a> auf.</p>
+        </div>
+      `;
       return;
     }
 

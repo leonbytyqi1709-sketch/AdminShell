@@ -216,7 +216,17 @@
       return;
     }
     if (!data || data.length === 0) {
-      body.innerHTML = '<p class="muted">Keine Logs gefunden.</p>';
+      const hasFilters = state.level || state.source || state.search;
+      if (hasFilters) {
+        body.innerHTML = '<p class="muted">Keine Logs für die aktiven Filter.</p>';
+      } else {
+        body.innerHTML = `
+          <div class="empty-state">
+            <p>Noch keine Log-Einträge.</p>
+            <p class="meta">Trag manuell über <strong>+ Neuer Eintrag</strong> einen Log an, oder stream echte Logs mit <code>python log_tailer.py --file … --source …</code> aus <code>admin-shell/python</code>.</p>
+          </div>
+        `;
+      }
       return;
     }
 

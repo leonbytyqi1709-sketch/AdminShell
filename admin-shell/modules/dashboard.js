@@ -74,6 +74,15 @@
         <div id="dev-recent"><p class="muted">Lade…</p></div>
       </section>
 
+      <div class="section-heading" style="margin-top: var(--sp-8);"><h2>Netzwerk-Monitor</h2></div>
+      <div class="stat-grid" id="mon-stats">
+        <div class="stat-card"><span class="stat-label">Lädt</span><span class="stat-value">—</span></div>
+      </div>
+      <section class="card">
+        <h2 style="margin-bottom: var(--sp-3); font-size: 13px; color: var(--text-tertiary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em;">Aktuelle Ausfälle</h2>
+        <div id="mon-down"><p class="muted">Lade…</p></div>
+      </section>
+
       <div class="section-heading" style="margin-top: var(--sp-8);"><h2>Backups</h2></div>
       <div class="stat-grid" id="bk-stats">
         <div class="stat-card"><span class="stat-label">Lädt</span><span class="stat-value">—</span></div>
@@ -91,10 +100,12 @@
     }
 
     // --- Parallele Datenabfragen ---
-    const [devicesRes, jobsRes, runsRes] = await Promise.all([
+    const [devicesRes, jobsRes, runsRes, monHostsRes, monStatusRes] = await Promise.all([
       db.from('inventory').select('id, name, type, status, location, created_at').order('created_at', { ascending: false }),
       db.from('backup_jobs').select('id, name, last_status, last_run_at'),
       db.from('backup_runs').select('id, started_at, status, size_bytes, job:backup_jobs(name)').order('started_at', { ascending: false }).limit(5),
+      db.from('inventory').select('id, name, ip_address').not('ip_address', 'is', null),
+      db.from('monitor_status').select('inventory_id, is_up, latency_ms, checked_at').order('checked_at', { ascending: false }).limit(500),
     ]);
 
     // --- Geräte-Stats ---
@@ -129,6 +140,80 @@
                   <div class="meta mono">${escapeHtml(d.type || '–')} · ${escapeHtml(d.location || '–')}</div>
                 </div>
                 <div class="meta">${escapeHtml(formatRelative(d.created_at))}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // --- Monitor-Stats ---
+    const monStats = container.querySelector('#mon-stats');
+    const monDown = container.querySelector('#mon-down');
+    if (monHostsRes.error || monStatusRes.error) {
+      const err = (monHostsRes.error || monStatusRes.error).message;
+      monStats.innerHTML = `<p class="error">Fehler: ${escapeHtml(err)}</p>`;
+      monDown.innerHTML = '';
+    } else {
+      const monHosts = monHostsRes.data || [];
+      const monRows = monStatusRes.data || [];
+
+      // Jüngsten Status pro Host ermitteln
+      const latestByHost = new Map();
+      for (const row of monRows) {
+        if (row.inventory_id && !latestByHost.has(row.inventory_id)) {
+          latestByHost.set(row.inventory_id, row);
+        }
+      }
+
+      let monUp = 0, monDownCount = 0, monUnknown = 0;
+      const downHosts = [];
+      for (const h of monHosts) {
+        const s = latestByHost.get(h.id);
+        if (!s) monUnknown += 1;
+        else if (s.is_up) monUp += 1;
+        else {
+          monDownCount += 1;
+          downHosts.push({ ...h, status: s });
+        }
+      }
+
+      monStats.innerHTML = [
+        statCard('Hosts', String(monHosts.length), 'accent'),
+        statCard('Online', String(monUp), 'success'),
+        statCard('Offline', String(monDownCount), monDownCount > 0 ? 'danger' : ''),
+        statCard('Unbekannt', String(monUnknown), monUnknown > 0 ? 'warning' : ''),
+      ].join('');
+
+      if (monHosts.length === 0) {
+        monDown.innerHTML = `
+          <div class="empty-state">
+            <p>Keine Geräte mit IP-Adresse im Inventar.</p>
+            <p class="meta">Lege Geräte unter <a href="#/inventory">IT-Inventar</a> mit IP an, um sie zu überwachen.</p>
+          </div>
+        `;
+      } else if (downHosts.length === 0 && monUnknown === monHosts.length) {
+        monDown.innerHTML = `
+          <div class="empty-state">
+            <p>Noch keine Ping-Daten.</p>
+            <p class="meta">Starte <code>python monitor.py</code> im Ordner <code>/python</code>, dann füllt sich die Historie.</p>
+          </div>
+        `;
+      } else if (downHosts.length === 0) {
+        monDown.innerHTML = '<p class="muted">Alle Hosts online. ✨</p>';
+      } else {
+        monDown.innerHTML = `
+          <div class="recent-list">
+            ${downHosts.slice(0, 5).map((h) => `
+              <div class="recent-item">
+                <div>
+                  <div class="label">${escapeHtml(h.name)}</div>
+                  <div class="meta mono">${escapeHtml(h.ip_address || '–')}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap: var(--sp-3);">
+                  <span class="status"><span class="status-dot failed"></span>offline</span>
+                  <span class="meta">${escapeHtml(formatRelative(h.status.checked_at))}</span>
+                </div>
               </div>
             `).join('')}
           </div>

@@ -485,6 +485,46 @@ p {
   font-family: var(--font-mono);
 }
 
+/* Empty state */
+.empty-state {
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.empty-state p {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+.empty-state p.meta {
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  max-width: 48ch;
+  line-height: 1.6;
+}
+
+.empty-state code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--surface-hover);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--accent);
+}
+
+.empty-state a {
+  color: var(--accent);
+  border-bottom: 0.5px dotted currentColor;
+}
+
+.empty-state a:hover {
+  border-bottom-style: solid;
+}
+
 /* Helpers */
 .muted {
   color: var(--text-tertiary);

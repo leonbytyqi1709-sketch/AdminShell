@@ -269,7 +269,12 @@
     const devices = invRes.data || [];
 
     if (devices.length === 0) {
-      container.querySelector('#mon-body').innerHTML = '<p class="muted">Keine Geräte mit IP-Adresse im Inventar.</p>';
+      container.querySelector('#mon-body').innerHTML = `
+        <div class="empty-state">
+          <p>Keine Geräte mit IP-Adresse im Inventar.</p>
+          <p class="meta">Trag unter <a href="#/inventory">IT-Inventar</a> deine Geräte ein und setze für jedes eine IP-Adresse. Sobald das erledigt ist, pingt das Python-Script sie automatisch.</p>
+        </div>
+      `;
       container.querySelector('#mon-stats').innerHTML = '';
       return;
     }
@@ -329,7 +334,16 @@
       `;
     }).join('');
 
+    const allUnknown = unknown === devices.length;
+    const hint = allUnknown ? `
+      <div class="empty-state" style="padding: var(--sp-4); margin-bottom: var(--sp-3); border: 0.5px dashed var(--border); border-radius: var(--radius-sm);">
+        <p>Noch keine Ping-Daten für diese Hosts.</p>
+        <p class="meta">Starte einmalig <code>python monitor.py</code> im Ordner <code>admin-shell/python</code>, oder für Dauerbetrieb <code>python monitor.py --loop</code>.</p>
+      </div>
+    ` : '';
+
     container.querySelector('#mon-body').innerHTML = `
+      ${hint}
       <table class="data-table">
         <thead>
           <tr>
