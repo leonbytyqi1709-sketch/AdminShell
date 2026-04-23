@@ -1,2 +1,5 @@
-supabase>=2.0.0
-python-dotenv>=1.0.0
+# Keine externen Python-Abhängigkeiten nötig.
+# Die Scripts nutzen nur die Standardbibliothek und supa.py.
+#
+# Das heißt: kein `pip install` nötig. Einfach .env ausfüllen und
+# `python monitor.py` laufen lassen.
