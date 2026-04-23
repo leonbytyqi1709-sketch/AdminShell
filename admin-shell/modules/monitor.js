@@ -2,6 +2,7 @@
   'use strict';
 
   window.AdminShell = window.AdminShell || { modules: {} };
+  const { escapeHtml, formatRelative, formatLatency, formatAbsolute, csvCell, downloadCsv, icons } = window.AdminShell.util;
 
   const REFRESH_MS = 10000;
   const DEFAULT_RANGE = '24h';
@@ -26,44 +27,8 @@
   }
 
   // ---------- Helpers ----------
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function formatRelative(iso) {
-    if (!iso) return 'nie';
-    const diff = Date.now() - new Date(iso).getTime();
-    const sec = Math.floor(diff / 1000);
-    if (sec < 60) return `vor ${sec}s`;
-    const min = Math.floor(sec / 60);
-    if (min < 60) return `vor ${min} Min.`;
-    const hrs = Math.floor(min / 60);
-    if (hrs < 24) return `vor ${hrs} Std.`;
-    return `vor ${Math.floor(hrs / 24)} Tagen`;
-  }
-
-  function formatLatency(ms) {
-    if (ms === null || ms === undefined || isNaN(Number(ms))) return '–';
-    const n = Number(ms);
-    if (n < 10) return n.toFixed(1) + ' ms';
-    return Math.round(n) + ' ms';
-  }
-
-  function formatTime(iso) {
-    return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  }
-
-  function formatDateTime(iso) {
-    return new Date(iso).toLocaleString('de-DE', {
-      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-    });
-  }
+  const formatTime = (iso) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const formatDateTime = (iso) => formatAbsolute(iso);
 
   function statusDot(isUp, staleSec) {
     if (isUp === null || isUp === undefined) {
@@ -87,29 +52,6 @@
     const hash = window.location.hash.replace(/^#\/?/, '');
     const parts = hash.split('/');
     return parts[1] || null;
-  }
-
-  function iconDownload() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>`;
-  }
-
-  function csvCell(v) {
-    if (v === null || v === undefined) return '';
-    const s = String(v);
-    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-    return s;
-  }
-
-  function downloadCsv(filename, csv) {
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
   }
 
   function exportHistoryCsv(history, hostName) {
@@ -491,7 +433,7 @@
           <p>${escapeHtml(device.type || '–')} · ${escapeHtml(device.location || 'kein Standort')}</p>
         </header>
         <div class="toolbar-actions">
-          <button class="btn btn-ghost" id="mon-export">${iconDownload()} CSV</button>
+          <button class="btn btn-ghost" id="mon-export">${icons.download()} CSV</button>
           <div class="range-selector" id="range-sel">${rangeButtons}</div>
         </div>
       </div>

@@ -2,44 +2,7 @@
   'use strict';
 
   window.AdminShell = window.AdminShell || { modules: {} };
-
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function formatRelative(iso) {
-    if (!iso) return '–';
-    const then = new Date(iso).getTime();
-    const now = Date.now();
-    const diff = Math.max(0, now - then);
-    const min = Math.floor(diff / 60000);
-    if (min < 1) return 'gerade eben';
-    if (min < 60) return `vor ${min} Min.`;
-    const hrs = Math.floor(min / 60);
-    if (hrs < 24) return `vor ${hrs} Std.`;
-    const days = Math.floor(hrs / 24);
-    if (days < 30) return `vor ${days} Tagen`;
-    return new Date(iso).toLocaleDateString('de-DE');
-  }
-
-  function formatBytes(bytes) {
-    if (bytes === null || bytes === undefined || isNaN(Number(bytes))) return '–';
-    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-    let n = Number(bytes);
-    let i = 0;
-    while (n >= 1024 && i < units.length - 1) {
-      n /= 1024;
-      i += 1;
-    }
-    const rounded = n < 10 ? n.toFixed(1) : Math.round(n);
-    return `${rounded} ${units[i]}`;
-  }
+  const { escapeHtml, formatRelative, formatBytes } = window.AdminShell.util;
 
   function renderRunStatus(status) {
     const normalized = (status || '').toLowerCase();

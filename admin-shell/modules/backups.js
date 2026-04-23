@@ -2,67 +2,12 @@
   'use strict';
 
   window.AdminShell = window.AdminShell || { modules: {} };
+  const {
+    escapeHtml, formatRelative, formatAbsolute, formatBytes, formatDuration,
+    csvCell, downloadCsv, icons, bindDialogEscape,
+  } = window.AdminShell.util;
 
   const RUN_STATUSES = ['success', 'failed', 'running'];
-
-  // ---------- Helpers ----------
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function formatBytes(bytes) {
-    if (bytes === null || bytes === undefined || isNaN(Number(bytes))) return '–';
-    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-    let n = Number(bytes);
-    let i = 0;
-    while (n >= 1024 && i < units.length - 1) {
-      n /= 1024;
-      i += 1;
-    }
-    const rounded = n < 10 ? n.toFixed(1) : Math.round(n);
-    return `${rounded} ${units[i]}`;
-  }
-
-  function formatRelative(iso) {
-    if (!iso) return '–';
-    const then = new Date(iso).getTime();
-    const now = Date.now();
-    const diff = Math.max(0, now - then);
-    const min = Math.floor(diff / 60000);
-    if (min < 1) return 'gerade eben';
-    if (min < 60) return `vor ${min} Min.`;
-    const hrs = Math.floor(min / 60);
-    if (hrs < 24) return `vor ${hrs} Std.`;
-    const days = Math.floor(hrs / 24);
-    if (days < 30) return `vor ${days} Tagen`;
-    return new Date(iso).toLocaleDateString('de-DE');
-  }
-
-  function formatAbsolute(iso) {
-    if (!iso) return '–';
-    return new Date(iso).toLocaleString('de-DE', {
-      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
-  }
-
-  function formatDuration(startIso, endIso) {
-    if (!startIso || !endIso) return '–';
-    const ms = new Date(endIso).getTime() - new Date(startIso).getTime();
-    if (ms < 0) return '–';
-    const sec = Math.floor(ms / 1000);
-    if (sec < 60) return `${sec}s`;
-    const min = Math.floor(sec / 60);
-    if (min < 60) return `${min} Min.`;
-    const hrs = Math.floor(min / 60);
-    const mm = min % 60;
-    return `${hrs}h ${mm}m`;
-  }
 
   function renderStatus(status) {
     const normalized = (status || '').toLowerCase();
@@ -76,19 +21,6 @@
     `;
   }
 
-  function iconPlus() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>`;
-  }
-  function iconPencil() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg>`;
-  }
-  function iconTrash() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5a1 1 0 001 .5h4.6a1 1 0 001-.5L12 4"/></svg>`;
-  }
-  function iconDownload() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>`;
-  }
-
   const listState = {
     sortKey: 'name',
     sortDir: 'asc',
@@ -99,32 +31,13 @@
     return `<span class="sort-indicator active">${listState.sortDir === 'asc' ? '↑' : '↓'}</span>`;
   }
 
-  function csvCell(v) {
-    if (v === null || v === undefined) return '';
-    const s = String(v);
-    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-    return s;
-  }
-
-  function downloadCsv(filename, csv) {
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
   async function exportJobsCsv() {
     const db = window.AdminShell.db;
     const { data, error } = await db.from('backup_jobs')
       .select('name, source, destination, schedule, last_run_at, last_status, last_size_bytes, enabled, notes')
       .order('name');
     if (error) {
-      window.alert('Export fehlgeschlagen: ' + error.message);
+      window.AdminShell.toast('Export fehlgeschlagen: ' + error.message, 'error');
       return;
     }
     const headers = ['Name', 'Quelle', 'Ziel', 'Zeitplan', 'Letzter Lauf', 'Status', 'Größe (Bytes)', 'Aktiv', 'Notizen'];
@@ -147,7 +60,7 @@
       .eq('job_id', jobId)
       .order('started_at', { ascending: false });
     if (error) {
-      window.alert('Export fehlgeschlagen: ' + error.message);
+      window.AdminShell.toast('Export fehlgeschlagen: ' + error.message, 'error');
       return;
     }
     const headers = ['Start', 'Ende', 'Status', 'Größe (Bytes)', 'Meldung'];
@@ -224,6 +137,7 @@
       el.addEventListener('click', () => dialog.close());
     });
     dialog.addEventListener('close', () => dialog.remove());
+    bindDialogEscape(dialog);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -328,6 +242,7 @@
       el.addEventListener('click', () => dialog.close());
     });
     dialog.addEventListener('close', () => dialog.remove());
+    bindDialogEscape(dialog);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -398,8 +313,8 @@
           <p>Status und Verlauf aller Sicherungen.</p>
         </header>
         <div class="toolbar-actions">
-          <button class="btn btn-ghost" id="backup-export">${iconDownload()} CSV</button>
-          <button class="btn btn-primary" id="backup-add">${iconPlus()} Neuer Job</button>
+          <button class="btn btn-ghost" id="backup-export">${icons.download()} CSV</button>
+          <button class="btn btn-primary" id="backup-add">${icons.plus()} Neuer Job</button>
         </div>
       </div>
       <section class="card" id="backup-body"></section>
@@ -448,8 +363,8 @@
         <td class="mono">${escapeHtml(formatBytes(j.last_size_bytes))}</td>
         <td>
           <span class="row-actions">
-            <button class="btn btn-ghost btn-icon" data-edit="${escapeHtml(j.id)}" aria-label="Bearbeiten">${iconPencil()}</button>
-            <button class="btn btn-danger btn-icon" data-delete="${escapeHtml(j.id)}" aria-label="Löschen">${iconTrash()}</button>
+            <button class="btn btn-ghost btn-icon" data-edit="${escapeHtml(j.id)}" aria-label="Bearbeiten">${icons.pencil()}</button>
+            <button class="btn btn-danger btn-icon" data-delete="${escapeHtml(j.id)}" aria-label="Löschen">${icons.trash()}</button>
           </span>
         </td>
       </tr>
@@ -555,8 +470,8 @@
           <p>${escapeHtml(job.notes || 'Keine Notizen.')}</p>
         </header>
         <div style="display:flex; gap: var(--sp-2);">
-          <button class="btn btn-ghost" id="job-edit">${iconPencil()} Bearbeiten</button>
-          <button class="btn btn-danger" id="job-delete">${iconTrash()} Löschen</button>
+          <button class="btn btn-ghost" id="job-edit">${icons.pencil()} Bearbeiten</button>
+          <button class="btn btn-danger" id="job-delete">${icons.trash()} Löschen</button>
         </div>
       </div>
 
@@ -592,8 +507,8 @@
       <div class="section-heading">
         <h2>Verlauf</h2>
         <div class="toolbar-actions">
-          <button class="btn btn-ghost" id="runs-export">${iconDownload()} CSV</button>
-          <button class="btn btn-primary" id="run-add">${iconPlus()} Lauf eintragen</button>
+          <button class="btn btn-ghost" id="runs-export">${icons.download()} CSV</button>
+          <button class="btn btn-primary" id="run-add">${icons.plus()} Lauf eintragen</button>
         </div>
       </div>
 

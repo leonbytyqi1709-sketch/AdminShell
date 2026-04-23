@@ -2,19 +2,13 @@
   'use strict';
 
   window.AdminShell = window.AdminShell || { modules: {} };
+  const { escapeHtml, icons, csvCell, downloadCsv, bindDialogEscape } = window.AdminShell.util;
 
   const DEVICE_TYPES = ['Firewall', 'Switch', 'Router', 'Access Point', 'Host', 'Storage', 'Drucker', 'Sonstiges'];
   const STATUSES = ['online', 'offline', 'warning'];
 
-  function escapeHtml(value) {
-    if (value === null || value === undefined) return '';
-    return String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  // Module-level Timer, damit wir ihn beim Modul-Wechsel aufräumen können (#3 aus Audit).
+  let searchTimer = null;
 
   function renderStatus(status) {
     const normalized = (status || '').toLowerCase();
@@ -28,48 +22,13 @@
     `;
   }
 
-  function iconPencil() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"/></svg>`;
-  }
-
-  function iconTrash() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5a1 1 0 001 .5h4.6a1 1 0 001-.5L12 4"/></svg>`;
-  }
-
-  function iconPlus() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>`;
-  }
-
-  function iconDownload() {
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>`;
-  }
-
-  function csvCell(v) {
-    if (v === null || v === undefined) return '';
-    const s = String(v);
-    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-    return s;
-  }
-
-  function downloadCsv(filename, csv) {
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
   async function exportCsv() {
     const db = window.AdminShell.db;
     const { data, error } = await db.from('inventory')
       .select('name, type, hostname, ip_address, mac_address, location, status, notes, created_at')
       .order('name');
     if (error) {
-      window.alert('Export fehlgeschlagen: ' + error.message);
+      window.AdminShell.toast('Export fehlgeschlagen: ' + error.message, 'error');
       return;
     }
     const headers = ['Name', 'Typ', 'Hostname', 'IP-Adresse', 'MAC-Adresse', 'Standort', 'Status', 'Notizen', 'Angelegt am'];
@@ -175,6 +134,7 @@
     });
 
     dialog.addEventListener('close', () => dialog.remove());
+    bindDialogEscape(dialog);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -301,8 +261,8 @@
         <td>${renderStatus(row.status)}</td>
         <td>
           <span class="row-actions">
-            <button class="btn btn-ghost btn-icon" data-edit="${escapeHtml(row.id)}" aria-label="Bearbeiten">${iconPencil()}</button>
-            <button class="btn btn-danger btn-icon" data-delete="${escapeHtml(row.id)}" aria-label="Löschen">${iconTrash()}</button>
+            <button class="btn btn-ghost btn-icon" data-edit="${escapeHtml(row.id)}" aria-label="Bearbeiten">${icons.pencil()}</button>
+            <button class="btn btn-danger btn-icon" data-delete="${escapeHtml(row.id)}" aria-label="Löschen">${icons.trash()}</button>
           </span>
         </td>
       </tr>
@@ -359,6 +319,12 @@
   }
 
   window.AdminShell.modules.inventory = async function render(container) {
+    // Pending Timer aus vorheriger Inventar-Session aufräumen (#3 aus Audit)
+    if (searchTimer) {
+      clearTimeout(searchTimer);
+      searchTimer = null;
+    }
+
     container.innerHTML = `
       <div class="toolbar">
         <header class="page-header">
@@ -366,8 +332,8 @@
           <p>Alle Geräte, Lizenzen und Assets an einem Ort.</p>
         </header>
         <div class="toolbar-actions">
-          <button class="btn btn-ghost" id="inv-export">${iconDownload()} CSV</button>
-          <button class="btn btn-primary" id="inv-add">${iconPlus()} Neues Gerät</button>
+          <button class="btn btn-ghost" id="inv-export">${icons.download()} CSV</button>
+          <button class="btn btn-primary" id="inv-add">${icons.plus()} Neues Gerät</button>
         </div>
       </div>
       <section class="card">
@@ -384,10 +350,10 @@
     container.querySelector('#inv-export').addEventListener('click', exportCsv);
 
     const searchInp = container.querySelector('#inv-search');
-    let searchTimer = null;
     searchInp.addEventListener('input', () => {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
+        if (!container.isConnected) return;  // #3: nicht mehr feuern wenn Modul weg ist
         state.search = searchInp.value.trim();
         loadAndRender(container);
       }, 250);
