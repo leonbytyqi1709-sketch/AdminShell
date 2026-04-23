@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AdminShell</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">AdminShell</span>
+    </div>
+
+    <nav class="nav" id="nav">
+      <a class="nav-item" href="#/dashboard" data-route="dashboard">Dashboard</a>
+      <a class="nav-item" href="#/monitor" data-route="monitor">Netzwerk-Monitor</a>
+      <a class="nav-item" href="#/inventory" data-route="inventory">IT-Inventar</a>
+      <a class="nav-item" href="#/logs" data-route="logs">Log-Analyse</a>
+      <a class="nav-item" href="#/backups" data-route="backups">Backups</a>
+    </nav>
+  </aside>
+
+  <main id="main" class="main"></main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="modules/dashboard.js"></script>
+  <script src="modules/monitor.js"></script>
+  <script src="modules/inventory.js"></script>
+  <script src="modules/logs.js"></script>
+  <script src="modules/backups.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
