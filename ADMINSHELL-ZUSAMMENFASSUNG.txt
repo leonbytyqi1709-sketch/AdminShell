@@ -1,0 +1,286 @@
+================================================================
+AdminShell · Zusammenfassung
+================================================================
+
+Minimalistisches Web-Dashboard für HomeLab-Administration.
+Aufgebaut im April 2026 im Rahmen eines Langzeitpraktikums bei
+aimbit GmbH.
+
+----------------------------------------------------------------
+WAS ES IST
+----------------------------------------------------------------
+
+Ein Single-Page-Dashboard, das IT-Infrastruktur im eigenen Netz
+überwacht und dokumentiert. Fünf Module unter einer Oberfläche:
+
+  - Dashboard          · Übersicht über alle Datenquellen
+  - Netzwerk-Monitor   · Live-Ping aller Hosts
+  - IT-Inventar        · Geräte, Lizenzen, Assets
+  - Log-Analyse        · Zentrale System-Logs
+  - Backups            · Backup-Jobs + Ausführungshistorie
+
+----------------------------------------------------------------
+TECH-STACK
+----------------------------------------------------------------
+
+Frontend
+  - Vanilla JavaScript  (kein React, Vue oder sonstiges Framework)
+  - Kein Build-Step     (läuft per Doppelklick im Browser)
+  - Pures CSS           (kein Tailwind/Bootstrap, nur Variablen)
+  - Supabase-JS SDK     (per CDN eingebunden)
+
+Backend / Datenbank
+  - Supabase (Postgres + PostgREST + RLS-Policies)
+  - 5 Tabellen: inventory, backup_jobs, backup_runs, logs,
+    monitor_status
+
+Python-Scripts
+  - Pure Standardbibliothek — kein "pip install" nötig
+  - Eigener Mini-REST-Client (supa.py)
+  - monitor.py          · Ping-Monitor
+  - backup_wrapper.py   · Shell-Cmd-Wrapper für Backup-Jobs
+  - log_tailer.py       · tail -f → logs-Tabelle
+
+----------------------------------------------------------------
+DATEISTRUKTUR
+----------------------------------------------------------------
+
+admin-shell/
+├── index.html                Einstiegspunkt
+├── style.css                 komplettes Design-System
+├── app.js                    Hash-Router + Fehlerbehandlung
+├── supabase.js               DB-Client-Initialisierung
+├── ui.js                     Toast, Confirm, Palette, Skeleton
+├── modules/
+│   ├── dashboard.js          Stats Geräte + Monitor + Backups
+│   ├── monitor.js            Liste + Detail + SVG-Latenz-Chart
+│   ├── inventory.js          CRUD + Suche + Sortierung
+│   ├── logs.js               Filter + Zeitraum + Volltextsuche
+│   └── backups.js            Jobs + Runs + Detail-Ansicht
+└── python/
+    ├── supa.py               REST-Client (Standardbibliothek)
+    ├── monitor.py            Pingt inventory → monitor_status
+    ├── backup_wrapper.py     Wrapt Shell-Cmd → backup_runs
+    ├── log_tailer.py         tail -f → logs
+    ├── .env.example          Vorlage für Credentials
+    ├── requirements.txt      Leer — keine Deps nötig
+    └── README.md             Setup-Anleitung
+
+.gitignore                    Ignoriert .env, .claude, Caches
+
+----------------------------------------------------------------
+DESIGN-SYSTEM
+----------------------------------------------------------------
+
+Dark Mode, Electric Teal Accent:
+
+  Flächen
+    Hintergrund      #0B0F1A
+    Karten           #111827
+    Hover            #1A2233
+    Ränder           0.5px solid #1F2937
+
+  Text
+    Primär           #F1F5F9
+    Sekundär         #94A3B8
+    Tertiär          #64748B
+
+  Akzent
+    Teal             #2DD4BF (mit Glow nur am Brand-Dot)
+
+  Status
+    Success          #10B981
+    Danger           #F87171
+    Warning          #FBBF24
+
+  Typographie
+    Sans-Serif       SF Pro Display / Segoe UI
+    Monospace        SF Mono / JetBrains Mono
+    Monospace nur für IP-Adressen, Hostnames, Timestamps,
+    Größenangaben und andere "Code-artige" Werte.
+
+  Regeln
+    - Sentence case durchgehend
+      ("Netzwerk-Monitor", nie "Network Monitor")
+    - Keine Gradients, kein Glassmorphism
+    - Borders statt Hintergrundfarb-Wechsel
+    - Viel Whitespace, keine sichtbaren Gitterlinien
+
+----------------------------------------------------------------
+FEATURES IM DETAIL
+----------------------------------------------------------------
+
+Dashboard
+  - Drei Sektionen mit je 4 Live-Stat-Kacheln:
+    Geräte (gesamt/online/warning/offline),
+    Netzwerk-Monitor (Hosts/online/offline/unbekannt),
+    Backups (gesamt/erfolgreich/fehlgeschlagen/ohne Lauf)
+  - Drei Recent-Listen: zuletzt hinzugefügte Geräte,
+    aktuelle Ausfälle, letzte Backup-Läufe
+  - Alles parallel geladen, Skeleton-Loading
+
+Netzwerk-Monitor
+  - Liste mit Status, Latenz, letztem Check
+  - Auto-Refresh alle 10 Sekunden
+  - Offline-Hosts oben in der Liste
+  - Sortierbare Spalten (mit "Default-Sort"-Reset-Link)
+  - Detail-Ansicht pro Host:
+    · Info-Karte mit aktuellem Status
+    · 4 Kacheln: Uptime %, Ø Latenz, Max Latenz, Checks
+    · SVG-Liniendiagramm mit Teal-Linie,
+      gedimmter Fläche, roten Offline-Markierungen,
+      Hilfslinien bei 25/50/75/100 %
+    · Range-Selector: 1h / 6h / 24h / 7d
+    · Tabelle der letzten 20 Checks
+    · CSV-Export des gewählten Zeitraums
+
+IT-Inventar
+  - CRUD mit Modal-Formular
+    (Name, Typ, Hostname, IP, MAC, Standort, Status, Notizen)
+  - Suche über Name / Hostname / IP / Standort / Typ
+    (debounced 250ms)
+  - Alle Spalten sortierbar
+  - Row-Hover zeigt Edit/Delete-Icons
+  - CSV-Export
+  - Delete mit themed Confirm-Dialog
+
+Log-Analyse
+  - Filter nach Level (debug/info/warning/error/critical)
+  - Filter nach Quelle (dynamisch aus Daten)
+  - Zeitraum-Filter: 1h / 24h / 7d / Alle
+  - Volltextsuche in Meldung
+  - Farbige Level-Pills, critical voll rot
+  - Sortierbare Spalten
+  - Manuelle Eintrag-Anlage per Dialog
+  - CSV-Export (respektiert alle Filter)
+
+Backups
+  - Job-Liste mit Quelle → Ziel, Zeitplan, letzter Lauf,
+    Status, Größe
+  - Klick auf Zeile öffnet Detail-Ansicht
+  - Detail: Info-Karte + Run-History-Tabelle + Lauf-Eintragen-Dialog
+  - "Lauf eintragen" aktualisiert denormalisierte
+    Felder am Job automatisch
+  - CSV-Export für Jobs und separat für Runs
+  - Kaskadierendes Löschen (on delete cascade)
+
+Globales Look & Feel
+  - Toast-Notifications (Success/Error/Warning/Info),
+    auto-dismiss nach 3s bzw. 5s bei Fehler
+  - Themed Confirm-Dialoge mit Danger-Variante
+  - Command-Palette (Strg+K) mit Fuzzy-Search
+    und Arrow-Key-Navigation
+  - Tastatur-Shortcuts 1-5 für direkten Modulwechsel
+  - Dynamische Page-Titel (Tab-Leiste spiegelt aktives Modul)
+  - SVG-Favicon passend zum Brand-Dot
+  - Loading-Skeletons mit pulsierender Animation
+  - Smooth Fade-Transitions zwischen Modulen (180ms)
+  - Mobile-responsives Layout:
+    Sidebar wird ab 900px zur horizontalen Nav-Leiste,
+    Stat-Grid wird ab 600px zweispaltig
+  - Saubere Empty-States mit konkreten Handlungshinweisen
+    (z.B. "Starte python monitor.py" wenn keine Ping-Daten)
+  - Globale Fehlerbehandlung im Router mit eigener Error-Seite
+
+----------------------------------------------------------------
+BEDIENUNG
+----------------------------------------------------------------
+
+Dashboard starten
+  Doppelklick auf admin-shell/index.html
+  (Browser öffnet sich, alles bereit)
+
+Python-Monitor im Hintergrund
+  cd admin-shell/python
+  python monitor.py          (einmaliger Lauf)
+  python monitor.py --loop   (dauerhaft, alle 30s)
+
+Backup-Job automatisch tracken (Cron/Taskplaner)
+  python backup_wrapper.py --job-id <UUID> \
+    --cmd "rsync -a /data/ /backup/" --size-dir /backup
+
+Log-Datei streamen
+  python log_tailer.py --file /var/log/syslog \
+    --source syslog --hostname pve01
+
+Tastatur
+  Strg+K      Command-Palette öffnen
+  1           Dashboard
+  2           Netzwerk-Monitor
+  3           IT-Inventar
+  4           Log-Analyse
+  5           Backups
+  Esc         Dialog schließen
+
+----------------------------------------------------------------
+SICHERHEIT
+----------------------------------------------------------------
+
+  - .env mit SUPABASE_KEY ist gitignored
+  - Der in supabase.js committete Key ist der "anon" Key,
+    öffentlich by design — RLS-Policies schützen die Daten
+  - Service-Role Key wird nirgendwo verwendet
+  - Für privates HomeLab erlauben RLS-Policies anon alles;
+    für öffentlich zugängliche Instanz müsste Auth rein
+
+----------------------------------------------------------------
+EXPLIZIT NICHT ENTHALTEN
+----------------------------------------------------------------
+
+Aus Scope-Gründen bewusst weggelassen:
+
+  - Authentifizierung (privates HomeLab-Tool)
+  - Deployment / Hosting (läuft lokal)
+  - Automatisierte Tests
+  - Mobile-Native-App
+  - Multi-Tenant / Multi-User
+  - Realtime-Updates via WebSockets (10s-Polling reicht)
+  - Framework oder Build-Pipeline
+
+----------------------------------------------------------------
+BEKANNTE BEGRENZUNGEN
+----------------------------------------------------------------
+
+Die folgenden Punkte werden irgendwann Probleme machen,
+sind heute aber noch kein Blocker:
+
+  - monitor_status wächst ewig. Ab ~4 Mio. Zeilen wird's eng
+    auf Supabase Free-Tier (500 MB Limit). Lösung:
+      delete from monitor_status
+      where checked_at < now() - interval '30 days';
+    alle paar Monate manuell ausführen.
+
+  - Log-Tailer merkt sich keine Position. Bei Restart fehlen
+    Zeilen, die zwischen Stop und Start geschrieben wurden.
+
+  - SVG-Chart wird bei >2000 Datenpunkten zäh. Relevant erst
+    bei 7d-Range mit sehr häufigen Pings.
+
+  - Kein Schutz gegen Race-Conditions bei parallel laufenden
+    Backup-Jobs. Unwahrscheinlich bei Cron mit Minuten-Abstand.
+
+----------------------------------------------------------------
+GIT-HISTORIE
+----------------------------------------------------------------
+
+  1. Initial AdminShell scaffold with full feature set
+  2. Polish: Monitor dashboard section, empty states,
+     global error handling
+  3. Tier 1 polish: toasts, palette, shortcuts, search, skeletons
+  4. Tier 2: sortable columns, mobile layout, page transitions
+  5. Python: remove all external dependencies, use stdlib only
+  6. Python: fix UnicodeDecodeError on German Windows ping output
+
+----------------------------------------------------------------
+STATUS
+----------------------------------------------------------------
+
+Version:   1.0 (feature-complete für privaten Einsatz)
+Zeilen:    ~4000 (Code + Docs + SQL)
+Gebaut:    April 2026, eine Arbeitssitzung
+
+Das Projekt ist damit abgeschlossen. Weitere Arbeit findet
+nur als Reaktion auf echte Probleme beim Nutzen statt —
+nicht als prophylaktische Erweiterung.
+
+================================================================
