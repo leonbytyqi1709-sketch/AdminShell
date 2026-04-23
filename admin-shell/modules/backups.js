@@ -89,6 +89,16 @@
     return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>`;
   }
 
+  const listState = {
+    sortKey: 'name',
+    sortDir: 'asc',
+  };
+
+  function sortIcon(key) {
+    if (listState.sortKey !== key) return '<span class="sort-indicator">⇅</span>';
+    return `<span class="sort-indicator active">${listState.sortDir === 'asc' ? '↑' : '↓'}</span>`;
+  }
+
   function csvCell(v) {
     if (v === null || v === undefined) return '';
     const s = String(v);
@@ -412,7 +422,7 @@
     const { data, error } = await db
       .from('backup_jobs')
       .select('id, name, source, destination, schedule, last_run_at, last_status, last_size_bytes, enabled')
-      .order('name', { ascending: true });
+      .order(listState.sortKey, { ascending: listState.sortDir === 'asc', nullsFirst: false });
 
     if (error) {
       body.innerHTML = `<p class="error">Fehler beim Laden: ${escapeHtml(error.message)}</p>`;
@@ -449,12 +459,12 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>Name</th>
+            <th class="sortable" data-sort="name">Name ${sortIcon('name')}</th>
             <th>Quelle → Ziel</th>
-            <th>Zeitplan</th>
-            <th>Letzter Lauf</th>
-            <th>Status</th>
-            <th>Größe</th>
+            <th class="sortable" data-sort="schedule">Zeitplan ${sortIcon('schedule')}</th>
+            <th class="sortable" data-sort="last_run_at">Letzter Lauf ${sortIcon('last_run_at')}</th>
+            <th class="sortable" data-sort="last_status">Status ${sortIcon('last_status')}</th>
+            <th class="sortable" data-sort="last_size_bytes">Größe ${sortIcon('last_size_bytes')}</th>
             <th style="width: 80px"></th>
           </tr>
         </thead>
@@ -462,6 +472,21 @@
       </table>
       <p class="table-footer mono">${data.length} Jobs</p>
     `;
+
+    body.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.addEventListener('click', (e) => {
+        // Verhindert, dass es als Row-Click interpretiert wird
+        e.stopPropagation();
+        const k = th.getAttribute('data-sort');
+        if (listState.sortKey === k) {
+          listState.sortDir = listState.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          listState.sortKey = k;
+          listState.sortDir = 'asc';
+        }
+        renderList(container);
+      });
+    });
 
     // Zeilen-Klick → Detail
     body.querySelectorAll('tr[data-id]').forEach((tr) => {

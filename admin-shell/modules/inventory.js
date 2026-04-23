@@ -223,7 +223,14 @@
 
   const state = {
     search: '',
+    sortKey: 'name',
+    sortDir: 'asc',
   };
+
+  function sortIcon(key) {
+    if (state.sortKey !== key) return '<span class="sort-indicator">⇅</span>';
+    return `<span class="sort-indicator active">${state.sortDir === 'asc' ? '↑' : '↓'}</span>`;
+  }
 
   async function deleteDevice(id, name) {
     const ok = await window.AdminShell.confirm(
@@ -254,7 +261,7 @@
     let query = db
       .from('inventory')
       .select('id, name, type, hostname, ip_address, mac_address, location, status, notes')
-      .order('name', { ascending: true });
+      .order(state.sortKey, { ascending: state.sortDir === 'asc' });
 
     if (state.search) {
       const q = state.search.replace(/[%,]/g, '');
@@ -305,12 +312,12 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Typ</th>
-            <th>Hostname</th>
-            <th>IP-Adresse</th>
-            <th>Standort</th>
-            <th>Status</th>
+            <th class="sortable" data-sort="name">Name ${sortIcon('name')}</th>
+            <th class="sortable" data-sort="type">Typ ${sortIcon('type')}</th>
+            <th class="sortable" data-sort="hostname">Hostname ${sortIcon('hostname')}</th>
+            <th class="sortable" data-sort="ip_address">IP-Adresse ${sortIcon('ip_address')}</th>
+            <th class="sortable" data-sort="location">Standort ${sortIcon('location')}</th>
+            <th class="sortable" data-sort="status">Status ${sortIcon('status')}</th>
             <th style="width: 80px"></th>
           </tr>
         </thead>
@@ -318,6 +325,19 @@
       </table>
       <p class="table-footer mono">${data.length} Einträge</p>
     `;
+
+    body.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const k = th.getAttribute('data-sort');
+        if (state.sortKey === k) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortKey = k;
+          state.sortDir = 'asc';
+        }
+        loadAndRender(container);
+      });
+    });
 
     // Event-Handler für Edit/Delete
     body.querySelectorAll('[data-edit]').forEach((btn) => {

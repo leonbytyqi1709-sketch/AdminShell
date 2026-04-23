@@ -112,7 +112,14 @@
     source: '',
     search: '',
     range: '24h',
+    sortKey: 'timestamp',
+    sortDir: 'desc',
   };
+
+  function sortIcon(key) {
+    if (state.sortKey !== key) return '<span class="sort-indicator">⇅</span>';
+    return `<span class="sort-indicator active">${state.sortDir === 'asc' ? '↑' : '↓'}</span>`;
+  }
 
   function buildEntryDialog() {
     return `
@@ -211,7 +218,7 @@
     let query = db
       .from('logs')
       .select('id, timestamp, level, source, hostname, message')
-      .order('timestamp', { ascending: false })
+      .order(state.sortKey, { ascending: state.sortDir === 'asc' })
       .limit(PAGE_SIZE);
 
     if (state.level) query = query.eq('level', state.level);
@@ -247,10 +254,10 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th style="width: 160px;">Zeitpunkt</th>
-            <th style="width: 90px;">Level</th>
-            <th style="width: 140px;">Quelle</th>
-            <th style="width: 120px;">Host</th>
+            <th class="sortable" data-sort="timestamp" style="width: 160px;">Zeitpunkt ${sortIcon('timestamp')}</th>
+            <th class="sortable" data-sort="level" style="width: 90px;">Level ${sortIcon('level')}</th>
+            <th class="sortable" data-sort="source" style="width: 140px;">Quelle ${sortIcon('source')}</th>
+            <th class="sortable" data-sort="hostname" style="width: 120px;">Host ${sortIcon('hostname')}</th>
             <th>Meldung</th>
           </tr>
         </thead>
@@ -268,6 +275,19 @@
       </table>
       <p class="table-footer mono">${data.length} Einträge${data.length === PAGE_SIZE ? ' (Limit erreicht, ältere filtern)' : ''}</p>
     `;
+
+    body.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const k = th.getAttribute('data-sort');
+        if (state.sortKey === k) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortKey = k;
+          state.sortDir = k === 'timestamp' ? 'desc' : 'asc';
+        }
+        loadAndRender(container);
+      });
+    });
   }
 
   async function populateSourceFilter(select) {

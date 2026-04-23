@@ -15,6 +15,16 @@
   let refreshTimer = null;
   let currentRange = DEFAULT_RANGE;
 
+  const listState = {
+    sortKey: null,          // null = default priority sort (offline first)
+    sortDir: 'asc',
+  };
+
+  function sortIcon(key) {
+    if (listState.sortKey !== key) return '<span class="sort-indicator">⇅</span>';
+    return `<span class="sort-indicator active">${listState.sortDir === 'asc' ? '↑' : '↓'}</span>`;
+  }
+
   // ---------- Helpers ----------
   function escapeHtml(value) {
     if (value === null || value === undefined) return '';
@@ -316,7 +326,19 @@
         status: s || null,
         priority: !s ? 1 : (s.is_up ? 2 : 0),
       };
-    }).sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name));
+    });
+
+    if (listState.sortKey) {
+      const key = listState.sortKey;
+      const asc = listState.sortDir === 'asc';
+      enriched.sort((a, b) => {
+        const va = (a[key] ?? '').toString().toLowerCase();
+        const vb = (b[key] ?? '').toString().toLowerCase();
+        return (va < vb ? -1 : va > vb ? 1 : 0) * (asc ? 1 : -1);
+      });
+    } else {
+      enriched.sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name));
+    }
 
     const rows = enriched.map((d) => {
       const s = d.status;
@@ -347,10 +369,10 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Typ</th>
-            <th>Hostname</th>
-            <th>IP-Adresse</th>
+            <th class="sortable" data-sort="name">Name ${sortIcon('name')}</th>
+            <th class="sortable" data-sort="type">Typ ${sortIcon('type')}</th>
+            <th class="sortable" data-sort="hostname">Hostname ${sortIcon('hostname')}</th>
+            <th class="sortable" data-sort="ip_address">IP-Adresse ${sortIcon('ip_address')}</th>
             <th>Status</th>
             <th>Latenz</th>
             <th>Letzter Check</th>
@@ -358,7 +380,7 @@
         </thead>
         <tbody>${rows}</tbody>
       </table>
-      <p class="table-footer mono">${devices.length} Hosts · Auto-Refresh ${REFRESH_MS / 1000}s</p>
+      <p class="table-footer mono">${devices.length} Hosts · Auto-Refresh ${REFRESH_MS / 1000}s · <a href="#" id="reset-sort" style="color: var(--text-tertiary); border-bottom: 0.5px dotted;">Default-Sort</a></p>
     `;
 
     container.querySelectorAll('tr[data-id]').forEach((tr) => {
@@ -366,6 +388,28 @@
         window.location.hash = `#/monitor/${tr.dataset.id}`;
       });
     });
+
+    container.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const k = th.getAttribute('data-sort');
+        if (listState.sortKey === k) {
+          listState.sortDir = listState.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          listState.sortKey = k;
+          listState.sortDir = 'asc';
+        }
+        loadList(container);
+      });
+    });
+
+    const resetLink = container.querySelector('#reset-sort');
+    if (resetLink) {
+      resetLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        listState.sortKey = null;
+        loadList(container);
+      });
+    }
   }
 
   // ---------- Detail view ----------

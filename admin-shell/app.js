@@ -72,6 +72,11 @@
 
     try {
       await routes[route](main);
+      // Sanfter Fade-In nach dem Rendern
+      main.classList.remove('fade-in');
+      // eslint-disable-next-line no-unused-expressions
+      void main.offsetWidth;
+      main.classList.add('fade-in');
     } catch (err) {
       console.error('[AdminShell] Fehler beim Rendern von', route, err);
       main.innerHTML = `
