@@ -1,0 +1,41 @@
+# AdminShell - Chat Zusammenfassung
+
+## Was wir heute gemacht haben:
+
+### 1. Fehler behoben
+- .env korrigiert (falsche Supabase-URL + kaputter Token)
+
+### 2. Datenbank erweitert (SQL ausgeführt)
+- monitor_anomalies
+- alerts + alert_logs
+- system_stats
+
+### 3. Python-Scripts
+- monitor.py → jetzt mit Anomalie-Erkennung
+- alert.py → Telegram-Benachrichtigungen
+- telegram_bot.py → Bot-Befehle (/list, /on, /off, /status)
+- system_stats.py → CPU/RAM/Disk sammeln
+
+### 4. Web-App erweitert
+- Toggle Gerät online/offline (Inventar)
+- Anomalien bestätigen (Dashboard)
+- Grid-Ansicht (Monitor)
+- Backup-Grafik (Backups)
+- System-Stats (Dashboard)
+
+### 5. Windows Automation
+- Scheduled Tasks für automatischen Start (monitor.py --loop)
+
+### 6. Telegram
+- Bot Token: 8649921076:AAEeBb9wXd7WlXt4k_wSOa9BZTqBJnF_ZAo
+- Chat-ID: 7290235153
+- Befehle: /list, /status, /on [Name], /off [Name], /help
+
+## Zum Starten morgen:
+cd "C:\Users\Schueler\Desktop\AdminShell\admin-shell\python"
+python monitor.py --loop
+python system_stats.py --loop
+python telegram_bot.py
+
+## Im Browser öffnen:
+index.html

@@ -57,20 +57,65 @@
     `;
   }
 
-  async function router() {
-    const route = parseRoute();
-    const main = document.getElementById('main');
-    main.innerHTML = '';
-    setActiveNav(route);
-    setPageTitle(route);
-
+  async function checkAuth() {
     const db = window.AdminShell && window.AdminShell.db;
+    if (!db) return null;
+
+    const { data: { session } } = await db.auth.getSession();
+    return session ? session.user : null;
+  }
+
+  async function handleLogout() {
+    const db = window.AdminShell && window.AdminShell.db;
+    if (!db) return;
+
+    const ok = await window.AdminShell.confirm('Möchten Sie sich wirklich abmelden?', {
+      title: 'Abmelden',
+      confirmLabel: 'Abmelden',
+      danger: true
+    });
+
+    if (ok) {
+      await db.auth.signOut();
+      window.location.reload();
+    }
+  }
+
+  async function router() {
+    const main = document.getElementById('main');
+    const db = window.AdminShell && window.AdminShell.db;
+
     if (!db) {
+      main.innerHTML = '';
       renderConnectionError(main);
       return;
     }
 
     try {
+      // Auth Check
+      const user = await checkAuth();
+      if (!user) {
+        // Wenn nicht eingeloggt, zeige Login (unabhängig von der Route)
+        main.innerHTML = '';
+        document.body.classList.add('auth-mode');
+        if (window.AdminShell.modules.auth) {
+          window.AdminShell.modules.auth(main);
+        } else {
+          throw new Error('Auth-Modul konnte nicht geladen werden.');
+        }
+        return;
+      }
+
+      // Wenn eingeloggt, normale UI sicherstellen
+      document.body.classList.remove('auth-mode');
+      const emailEl = document.getElementById('user-email');
+      if (emailEl) emailEl.innerText = user.email;
+
+      const route = parseRoute();
+      main.innerHTML = '';
+      setActiveNav(route);
+      setPageTitle(route);
+
       await routes[route](main);
       // Sanfter Fade-In nach dem Rendern
       main.classList.remove('fade-in');
@@ -78,11 +123,11 @@
       void main.offsetWidth;
       main.classList.add('fade-in');
     } catch (err) {
-      console.error('[AdminShell] Fehler beim Rendern von', route, err);
+      console.error('[AdminShell] Router-Fehler:', err);
       main.innerHTML = `
         <header class="page-header">
           <h1>Unerwarteter Fehler</h1>
-          <p>Beim Laden der Seite "${route}" ist was schiefgegangen.</p>
+          <p>Da ist was schiefgegangen.</p>
         </header>
         <section class="card">
           <div class="empty-state">
@@ -98,6 +143,11 @@
 
   window.addEventListener('hashchange', router);
   window.addEventListener('DOMContentLoaded', function () {
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', handleLogout);
+    }
+
     if (!window.location.hash) {
       window.location.hash = '#/' + DEFAULT_ROUTE;
     } else {

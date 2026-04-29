@@ -1,0 +1,25 @@
+# AdminShell - Cybersecurity Erweiterungen
+
+## Für die nächsten Sessions
+
+### Netzwerk Monitoring
+- [ ] Port-Scanner (alle offenen Ports finden)
+- [ ] Firewall-Status checken
+- [ ] VPN-Verbindungen überwachen
+- [ ] Unbekannte Geräte im Netzwerk erkennen (Intrusion Alert)
+
+### Sicherheit
+- [ ] Login-Fails checken (SSH/Telnet)
+- [ ] HTTPS-Zertifikate automatisch prüfen
+- [ ] Backup-Verschlüsselung
+- [ ] Benachrichtigung bei neuen Geräten
+
+### Tools
+- [ ] Nmap Integration
+- [ ] Passwort-Stärke Checker
+- [ ] Log-File Analyzer
+- [ ] Netzwerk Traffic Visualisierung
+
+---
+
+**Viel Erfolg und schöne Nacht!** 🌙

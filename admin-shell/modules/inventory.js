@@ -251,14 +251,16 @@
       return;
     }
 
-    const rows = data.map((row) => `
+    const rows = data.map((row) => {
+      const isOnline = (row.status || '').toLowerCase() === 'online';
+      return `
       <tr data-id="${escapeHtml(row.id)}">
         <td>${escapeHtml(row.name)}</td>
         <td>${escapeHtml(row.type)}</td>
         <td class="mono">${escapeHtml(row.hostname)}</td>
         <td class="mono">${escapeHtml(row.ip_address)}</td>
         <td>${escapeHtml(row.location)}</td>
-        <td>${renderStatus(row.status)}</td>
+        <td><button class="btn btn-sm ${isOnline ? 'btn-success' : 'btn-danger'}" data-toggle="${escapeHtml(row.id)}" data-status="${row.status}">${isOnline ? 'Online' : 'Offline'}</button></td>
         <td>
           <span class="row-actions">
             <button class="btn btn-ghost btn-icon" data-edit="${escapeHtml(row.id)}" aria-label="Bearbeiten">${icons.pencil()}</button>
@@ -266,7 +268,7 @@
           </span>
         </td>
       </tr>
-    `).join('');
+    `}).join('');
 
     body.innerHTML = `
       <table class="data-table">
@@ -314,6 +316,23 @@
         const device = data.find((d) => d.id === id);
         const ok = await deleteDevice(id, device ? device.name : 'Eintrag');
         if (ok) loadAndRender(container);
+      });
+    });
+
+    // Toggle online/offline
+    body.querySelectorAll('[data-toggle]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-toggle');
+        const device = data.find((d) => d.id === id);
+        const currentStatus = (device?.status || 'online').toLowerCase() === 'online' ? 'offline' : 'online';
+        const db = window.AdminShell.db;
+        try {
+          await db.from('inventory').update({ status: currentStatus }).eq('id', id);
+          window.AdminShell.toast(`"${device.name}" jetzt ${currentStatus}`, 'success');
+          loadAndRender(container);
+        } catch (err) {
+          window.AdminShell.toast('Fehler: ' + err.message, 'error');
+        }
       });
     });
   }

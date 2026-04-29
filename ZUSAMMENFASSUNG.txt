@@ -1,0 +1,49 @@
+# AdminShell Zusammenfassung
+
+## Was wir heute gemacht haben:
+
+### 1. Dashboard repariert
+- Performance-Probleme behoben (404/504 Timeout)
+- Nur 1-2 DB-Abfragen statt 7 gleichzeitig
+- Funktioniert jetzt stabil
+
+### 2. Features eingebaut
+- Toggle Gerät online/offline im Inventar
+- Grid Ansicht im Monitor
+- In-App Toast-Benachrichtigungen
+
+### 3. Latenz-Grafik verbessert
+- Glattere Linie (3px, rounded)
+- Punkte auf jedem Messwert
+- Pulsierender Punkt beim neuesten Wert
+- Rote Bereiche für offline Zeiten
+- Min/Avg/Max Stats
+- Font-Glättung (anti-aliasing)
+
+### 4. Automatischer Status
+- Python Monitor setzt Geräte automatisch auf online/offline
+- "System-Monitor" zeigt ob der PC läuft
+- Beim Beenden (Strg+C) geht er auf offline
+
+### 5. Telegram
+- Bot Token: 8649921076:AAEeBb9wXd7WlXt4k_wSOa9BZTqBJnF_ZAo
+- Chat-ID: 7290235153
+- Befehle: /list, /status, /on, /off, /help
+
+## Python Scripts (im python Ordner)
+
+| Script | Funktion |
+|--------|----------|
+| monitor.py --loop | Ping alle Geräte |
+| system_stats.py --loop | CPU/RAM/Disk sammeln |
+| telegram_bot.py | Bot für Fernbedienung |
+| alert.py | Telegram Alerts |
+
+## Im Browser öffnen
+index.html im admin-shell Ordner
+
+## Wieger starten
+python monitor.py --loop
+python system_stats.py --loop
+
+Viel Spaß! 🎉

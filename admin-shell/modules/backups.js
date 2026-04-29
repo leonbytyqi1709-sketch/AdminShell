@@ -21,6 +21,72 @@
     `;
   }
 
+  function renderBackupChart(runs) {
+    if (!runs || runs.length < 2) {
+      return '';
+    }
+
+    // Gruppiere nach Tagen
+    const byDay = {};
+    for (const r of runs) {
+      const day = (r.started_at || '').slice(0, 10);
+      if (!byDay[day]) {
+        byDay[day] = { success: 0, failed: 0, total: 0 };
+      }
+      const status = (r.status || '').toLowerCase();
+      if (status === 'success') byDay[day].success++;
+      else if (status === 'failed') byDay[day].failed++;
+      byDay[day].total++;
+    }
+
+    const days = Object.keys(byDay).sort().slice(-14); // Letzte 14 Tage
+    if (days.length === 0) return '';
+
+    const width = 600;
+    const height = 120;
+    const padL = 40, padR = 10, padT = 10, padB = 20;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+
+    const maxVal = Math.max(...days.map((d) => byDay[d].total), 1);
+
+    // Bars
+    const barW = plotW / days.length;
+    const bars = days.map((day, i) => {
+      const h = byDay[day];
+      const successH = (h.success / maxVal) * plotH;
+      const failedH = (h.failed / maxVal) * plotH;
+      const x = padL + i * barW;
+      return `
+        <rect x="${x + 2}" y="${padT + plotH - successH}" width="${barW - 4}" height="${successH}" class="bar-success" fill="var(--success)" opacity="0.8"/>
+        <rect x="${x + 2}" y="${padT}" width="${barW - 4}" height="${Math.max(failedH, 2)}" fill="var(--danger)" opacity="0.8"/>
+      `;
+    }).join('');
+
+    // X-Achse Labels (nur einige)
+    const labels = days.filter((_, i) => i % Math.ceil(days.length / 7) === 0).map((day, i) => {
+      const x = padL + i * barW * Math.ceil(days.length / 7);
+      return `<text x="${x}" y="${height - 4}" class="chart-label" font-size="10">${day.slice(5)}</text>`;
+    }).join('');
+
+    // Legende
+    const legend = `
+      <text x="${padL}" y="${padT - 2}" font-size="10" fill="var(--text-tertiary)">Letzte ${days.length} Tage</text>
+      <rect x="${width - 80}" y="${padT - 8}" width="10" height="10" fill="var(--success)" opacity="0.8"/>
+      <text x="${width - 66}" y="${padT}" font-size="10">OK</text>
+      <rect x="${width - 40}" y="${padT - 8}" width="10" height="10" fill="var(--danger)" opacity="0.8"/>
+      <text x="${width - 26}" y="${padT}" font-size="10">Fail</text>
+    `;
+
+    return `
+      <svg class="backup-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+        ${legend}
+        ${bars}
+        <line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="var(--border)"/>
+      </svg>
+    `;
+  }
+
   const listState = {
     sortKey: 'name',
     sortDir: 'asc',
@@ -334,10 +400,16 @@
 
     body.innerHTML = window.AdminShell.skeletonTable(4, 7);
 
-    const { data, error } = await db
-      .from('backup_jobs')
-      .select('id, name, source, destination, schedule, last_run_at, last_status, last_size_bytes, enabled')
-      .order(listState.sortKey, { ascending: listState.sortDir === 'asc', nullsFirst: false });
+    const [jobsRes, runsRes] = await Promise.all([
+      db
+        .from('backup_jobs')
+        .select('id, name, source, destination, schedule, last_run_at, last_status, last_size_bytes, enabled')
+        .order(listState.sortKey, { ascending: listState.sortDir === 'asc', nullsFirst: false }),
+      db.from('backup_runs').select('started_at, status').order('started_at', { ascending: false }).limit(100),
+    ]);
+
+    const data = jobsRes.data || [];
+    const error = jobsRes.error;
 
     if (error) {
       body.innerHTML = `<p class="error">Fehler beim Laden: ${escapeHtml(error.message)}</p>`;
@@ -352,6 +424,10 @@
       `;
       return;
     }
+
+    // Chart für alle Runs
+    const allRuns = runsRes.data || [];
+    const chartHtml = renderBackupChart(allRuns);
 
     const rows = data.map((j) => `
       <tr class="clickable-row" data-id="${escapeHtml(j.id)}">
@@ -371,6 +447,7 @@
     `).join('');
 
     body.innerHTML = `
+      ${chartHtml ? `<div class="section-heading" style="margin-top:0"><h2>Backup-Verlauf (14 Tage)</h2></div><section class="card" style="margin-bottom:var(--sp-4);padding:var(--sp-3)">${chartHtml}</section>` : ''}
       <table class="data-table">
         <thead>
           <tr>

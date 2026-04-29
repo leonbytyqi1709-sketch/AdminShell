@@ -1,0 +1,118 @@
+# AdminShell - Future Sessions Plan
+
+## Was wir in den nächsten Sessions umsetzen wollen:
+
+### Phase 1: Erweiterte Ping-Optionen
+
+1. **Port-Check**
+   - Bestimmte Ports prüfen (z.B. 80=http, 443=https, 22=ssh)
+   - Im Python-Script: `ping_port(host, port)` Funktion
+   - Im JavaScript: Input für Port bei Gerät hinzufügen
+   - Anzeige: Port offen/zu
+
+2. **SSL-Zertifikat-Check**
+   - Zertifikat abrufen und Ablaufdatum prüfen
+   - Python: `check_ssl(host)` Funktion
+   - Warnung wenn < 30 Tage gültig
+
+3. **Erweiterter Ping im Inventar**
+   - Option bei Gerät: Ping-Typ (icmp, port, ssl)
+   - Konfiguration pro Gerät speichern
+
+### Phase 2: Speedtest Integration
+
+4. **Speedtest**
+   - Python: Speedtest via speedtest-cli oder API
+   - Script: `python speedtest.py` 
+   - Daten in Tabelle `speedtests` speichern
+   - Grafik im Dashboard (Download/Upload über Zeit)
+   - Stats: Min, Max, Avg
+
+### Phase 3: Top Talkers
+
+5. **Netzwerk-Top-Talkers**
+   - Via Router-API oder ARP
+   - Zeigt Traffic pro Gerät
+   - Im Python: `get_top_devices()` 
+   - Anzeige: Gerät mit meisten Verbindungen/Traffic
+
+### Phase 4: Auto-Reboot
+
+6. **Auto-Reboot bei offline**
+   - Wenn Router/ Gateway >= 3x offline
+   - Python: `reboot_router()` - via Router-API oder Ping-cURL
+   - Config: Router-IP, Admin-Login
+   - Oder: Benachrichtigung + manuell bestätigen
+
+---
+
+## Technische Details:
+
+### Datenbank-Tabellen (SQL):
+
+```sql
+-- Speedtest Ergebnisse
+CREATE TABLE speedtests (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  download_mbps FLOAT,
+  upload_mbps FLOAT,
+  ping_ms FLOAT,
+  server TEXT,
+  tested_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Erweiterte Geräte-Config
+ALTER TABLE inventory ADD COLUMN ping_type TEXT DEFAULT 'icmp';
+ALTER TABLE inventory ADD COLUMN ping_port INT;
+ALTER TABLE inventory ADD COLUMN auto_reboot BOOLEAN DEFAULT false;
+ALTER TABLE inventory ADD COLUMN last_reboot TIMESTAMPTZ;
+```
+
+### Python-Scripts neu/erweitern:
+- `ping_port.py` - Port-Check
+- `speedtest.py` - Bandbreite testen  
+- `top_talkers.py` - Geräte mit meisten Traffic
+- `auto_reboot.py` - Auto-Reboot Logik
+
+### JavaScript-Modul erweitern:
+- `monitor.js`: Port-Anzeige, Check-Optionen
+- `dashboard.js`: Speedtest-Grafik, Top-Talkers
+- `inventory.js`: Ping-Typ Auswahl
+
+---
+
+## Workflow für die Sessions:
+
+1. **Datenbank erstellen** (SQL im Supabase Editor)
+2. **Python-Scripts schreiben** (im python-Ordner)
+3. **JavaScript anpassen** (im modules-Ordner)
+4. **Testen** 
+5. **Automatisieren** (Scheduled Task oder Windows-Dienst)
+
+---
+
+## Ressourcen:
+
+- Supabase: https://kyqexoepwsuetkirebup.supabase.co
+- .env Datei: `admin-shell/python/.env`
+- Hauptordner: `C:\Users\Schueler\Desktop\AdminShell`
+
+## Aktuelle Python-Scripts:
+- monitor.py --loop (Ping)
+- system_stats.py --loop (CPU/RAM)
+- alert.py (Telegram)
+- telegram_bot.py (Bot)
+- backup_wrapper.py (Backups)
+
+---
+
+## Todos für Session 2:
+- [x] Port-Check einbauen
+- [x] SSL-Zertifikat-Check einbauen  
+- [x] Speedtest Integration
+- [x] Top Talkers
+- [x] Auto-Reboot Logik
+
+---
+
+Viel Erfolg! 🎉

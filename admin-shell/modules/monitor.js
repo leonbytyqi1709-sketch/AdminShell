@@ -84,8 +84,8 @@
     }
 
     const width = 800;
-    const height = 220;
-    const padL = 44, padR = 12, padT = 16, padB = 28;
+    const height = 280;
+    const padL = 50, padR = 15, padT = 20, padB = 35;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
 
@@ -97,17 +97,29 @@
     const latencies = points
       .filter((p) => p.up && p.latency !== null && p.latency !== undefined)
       .map((p) => Number(p.latency));
-    const yMax = Math.max(50, latencies.length ? Math.max(...latencies) * 1.15 : 100);
+    const yMax = Math.max(50, latencies.length ? Math.max(...latencies) * 1.2 : 100);
+
+    // Stats berechnen
+    const minLat = latencies.length ? Math.min(...latencies) : 0;
+    const maxLat = latencies.length ? Math.max(...latencies) : 0;
+    const avgLat = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : 0;
+    const statsHtml = latencies.length ? `
+      <div class="chart-stats">
+        <span class="stat"><span class="label">Min</span><span class="value">${minLat}ms</span></span>
+        <span class="stat"><span class="label">Avg</span><span class="value">${avgLat}ms</span></span>
+        <span class="stat"><span class="label">Max</span><span class="value">${maxLat}ms</span></span>
+      </div>
+    ` : '';
 
     const xFor = (t) => padL + ((t - tMin) / tRange) * plotW;
     const yFor = (lat) => padT + plotH - (lat / yMax) * plotH;
 
-    // Linien-Segmente zusammenstellen — Offline-Checks unterbrechen die Linie
+    // Segmente
     const segments = [];
     let current = [];
     for (const p of points) {
       if (p.up && p.latency !== null && p.latency !== undefined) {
-        current.push({ x: xFor(new Date(p.t).getTime()), y: yFor(Number(p.latency)) });
+        current.push({ x: xFor(new Date(p.t).getTime()), y: yFor(Number(p.latency)), time: p.t });
       } else if (current.length) {
         segments.push(current);
         current = [];
@@ -115,11 +127,16 @@
     }
     if (current.length) segments.push(current);
 
-    // Line path + Fill path (Linie + gefüllte Fläche unterhalb)
+    // Glow Line
+    const glowPath = segments
+      .map((seg) => 'M ' + seg.map((p, i) => `${i ? 'L' : ''} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '))
+      .join(' ');
+
     const linePath = segments
       .map((seg) => 'M ' + seg.map((p, i) => `${i ? 'L' : ''} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' '))
       .join(' ');
 
+    // Gradient fill
     const fillPath = segments
       .map((seg) => {
         if (seg.length < 2) return '';
@@ -132,53 +149,71 @@
       })
       .join(' ');
 
-    // Offline-Dots unten
-    const downMarkers = points
-      .filter((p) => !p.up)
-      .map((p) => {
-        const x = xFor(new Date(p.t).getTime());
-        return `<circle class="chart-down" cx="${x.toFixed(1)}" cy="${(padT + plotH - 2).toFixed(1)}" r="2.5"/>`;
-      })
+    // Points dots - bigger and cooler
+    const dots = segments
+      .map(seg => seg.map((p, i) => {
+        const isLast = i === seg.length - 1;
+        const isFirst = i === 0;
+        const r = isLast ? 6 : (isFirst ? 4 : 2.5);
+        return `<circle class="chart-dot ${isLast ? 'latest' : ''}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}"/>`;
+      }).join(''))
       .join('');
 
-    // Grid + Y-Labels (25, 50, 75, 100 %)
-    const grid = [0.25, 0.5, 0.75, 1].map((f) => {
-      const y = padT + plotH - f * plotH;
-      const labelVal = Math.round(yMax * f);
+    // Offline markers (rote Bereiche)
+    const downRegions = [];
+    let downStart = null;
+    for (const p of points) {
+      if (!p.up && downStart === null) {
+        downStart = xFor(new Date(p.t).getTime());
+      } else if (p.up && downStart !== null) {
+        const x = xFor(new Date(p.t).getTime());
+        downRegions.push(`<rect x="${downStart}" y="${padT}" width="${Math.max(4, x - downStart)}" height="${plotH}" fill="var(--danger)" opacity="0.15"/>`);
+        downStart = null;
+      }
+    }
+    if (downStart !== null) {
+      downRegions.push(`<rect x="${downStart}" y="${padT}" width="20" height="${plotH}" fill="var(--danger)" opacity="0.15"/>`);
+    }
+
+    // Grid
+    const grid = [0, 25, 50, 75, 100].map(f => {
+      const y = padT + plotH - (f / 100) * plotH;
+      const labelVal = Math.round(yMax * f / 100);
       return `
-        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}"/>
-        <text class="chart-label" x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end">${labelVal} ms</text>
+        <line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="4"/>
+        <text x="${padL - 8}" y="${y + 4}" class="chart-label" text-anchor="end">${labelVal}ms</text>
       `;
     }).join('');
 
-    // X-Labels (Start · Mitte · Ende)
-    const fmtTick = (t) => {
+    // X Labels
+    const diffH = (tMax - tMin) / 3600000;
+    const labelCount = Math.min(6, Math.ceil(diffH / 4));
+    const xLabels = [];
+    for (let i = 0; i <= labelCount; i++) {
+      const t = tMin + (i / labelCount) * (tMax - tMin);
+      const x = xFor(t);
       const d = new Date(t);
-      const diffH = (tMax - tMin) / 3600000;
-      if (diffH <= 24) return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-      return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-    };
-    const tMid = (tMin + tMax) / 2;
-
-    const xLabels = `
-      <text class="chart-label" x="${padL}" y="${height - 8}" text-anchor="start">${escapeHtml(fmtTick(tMin))}</text>
-      <text class="chart-label" x="${width / 2}" y="${height - 8}" text-anchor="middle">${escapeHtml(fmtTick(tMid))}</text>
-      <text class="chart-label" x="${width - padR}" y="${height - 8}" text-anchor="end">${escapeHtml(fmtTick(tMax))}</text>
-    `;
+      const label = diffH <= 24 ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+      xLabels.push(`<text x="${x}" y="${height - 8}" text-anchor="middle">${label}</text>`);
+    }
 
     return `
+      ${statsHtml}
       <svg class="latency-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
         <g class="chart-grid">${grid}</g>
-        <path class="chart-fill" d="${fillPath}"/>
-        <path class="chart-line" d="${linePath}"/>
-        ${downMarkers}
-        <line class="chart-axis" x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}"/>
-        ${xLabels}
+        ${downRegions.join('')}
+        <path d="${fillPath}" fill="var(--accent)" fill-opacity="0.2"/>
+        <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+        ${dots}
+        <line x1="${padL}" y1="${padT + plotH}" x2="${width - padR}" y2="${padT + plotH}" stroke="var(--border-strong)"/>
+        <g class="chart-xlabels">${xLabels.join('')}</g>
       </svg>
     `;
   }
 
   // ---------- List view ----------
+  let viewMode = 'table'; // 'table' oder 'grid'
+
   async function renderList(container) {
     clearRefresh();
 
@@ -187,9 +222,22 @@
         <h1>Netzwerk-Monitor</h1>
         <p>Live-Status aller Hosts. Klick auf eine Zeile für Verlauf.</p>
       </header>
+      <div class="toolbar" style="margin-bottom: var(--sp-3);">
+        <div class="view-toggle">
+          <button class="btn btn-ghost ${viewMode === 'table' ? 'active' : ''}" data-view="table">☰</button>
+          <button class="btn btn-ghost ${viewMode === 'grid' ? 'active' : ''}" data-view="grid">⊞</button>
+        </div>
+      </div>
       <div class="stat-grid" id="mon-stats"></div>
       <section class="card" id="mon-body">${window.AdminShell.skeletonTable(4, 7)}</section>
     `;
+
+    container.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        viewMode = btn.getAttribute('data-view');
+        loadList(container);
+      });
+    });
 
     await loadList(container);
 
@@ -350,6 +398,37 @@
         e.preventDefault();
         listState.sortKey = null;
         loadList(container);
+      });
+    }
+
+    // Grid view toggle
+    if (viewMode === 'grid') {
+      const gridHtml = enriched.map((d) => {
+        const s = d.status;
+        const isUp = s ? s.is_up : null;
+        const stale = s ? (Date.now() - new Date(s.checked_at).getTime()) / 1000 : 999999;
+        return `
+          <div class="device-card clickable-row" data-id="${escapeHtml(d.id)}">
+            <div class="device-card-header">
+              <span class="device-status-dot ${isUp === true ? 'success' : (isUp === false ? 'failed' : '')}"></span>
+              <span class="device-name">${escapeHtml(d.name)}</span>
+            </div>
+            <div class="device-card-body">
+              <div class="device-info">${escapeHtml(d.type || '–')}</div>
+              <div class="device-info mono">${escapeHtml(d.ip_address)}</div>
+              <div class="device-status">${s ? (isUp ? '🟢 Online' : '🔴 Offline') : '⚪ Unbekannt'}</div>
+              <div class="device-latency">${s ? formatLatency(s.latency_ms) : '–'}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelector('#mon-body').innerHTML = `<div class="device-grid">${gridHtml}</div>`;
+
+      container.querySelectorAll('.device-card[data-id]').forEach((card) => {
+        card.addEventListener('click', () => {
+          window.location.hash = `#/monitor/${card.dataset.id}`;
+        });
       });
     }
   }
